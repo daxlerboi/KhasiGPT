@@ -1,13 +1,47 @@
 const $ = (s) => document.querySelector(s);
 const form=$("#chat-form"), input=$("#prompt"), messages=$("#messages"), welcome=$("#welcome");
 const send=$("#send-button"), model=$("#model-select"), language=$("#language-select"), history=[];
+function renderInline(parent,text){
+ const pattern=/\*\*(.+?)\*\*|__(.+?)__|\*(.+?)\*|_(.+?)_|\x60([^\x60]+)\x60|\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g;
+ let last=0,match;
+ while((match=pattern.exec(text))){
+  parent.appendChild(document.createTextNode(text.slice(last,match.index)));
+  let node;
+  if(match[1]||match[2]){node=document.createElement("strong");node.textContent=match[1]||match[2];}
+  else if(match[3]||match[4]){node=document.createElement("em");node.textContent=match[3]||match[4];}
+  else if(match[5]){node=document.createElement("code");node.textContent=match[5];}
+  else{node=document.createElement("a");node.textContent=match[6];node.href=match[7];node.target="_blank";node.rel="noopener noreferrer";}
+  parent.appendChild(node);last=pattern.lastIndex;
+ }
+ parent.appendChild(document.createTextNode(text.slice(last)));
+}
+function renderMarkdown(container,markdown){
+ container.replaceChildren();
+ const lines=String(markdown??"").replace(/\r\n?/g,"\n").split("\n");
+ let list=null,listType="";
+ const closeList=()=>{if(list){container.appendChild(list);list=null;listType="";}};
+ for(const line of lines){
+  const heading=line.match(/^ {0,3}(#{1,3})\s+(.+)$/);
+  const bullet=line.match(/^\s*[-*+]\s+(.+)$/);
+  const numbered=line.match(/^\s*\d+[.)]\s+(.+)$/);
+  if(!line.trim()){closeList();continue;}
+  if(heading){closeList();const el=document.createElement("h"+heading[1].length);renderInline(el,heading[2]);container.appendChild(el);continue;}
+  if(bullet||numbered){
+   const type=bullet?"ul":"ol";
+   if(!list||listType!==type){closeList();list=document.createElement(type);listType=type;}
+   const item=document.createElement("li");renderInline(item,(bullet||numbered)[1]);list.appendChild(item);continue;
+  }
+  closeList();const p=document.createElement("p");renderInline(p,line);container.appendChild(p);
+ }
+ closeList();
+}
 function addMessage(role,text,citations=[]){
  welcome.hidden=true;
  const wrap=document.createElement("article");wrap.className="message "+role;
  if(role==="assistant"){const avatar=document.createElement("div");avatar.className="avatar";avatar.textContent="K";wrap.appendChild(avatar);}
  const body=document.createElement("div");body.className="message-body";
  const meta=document.createElement("div");meta.className="message-meta";meta.textContent=role==="user"?"YOU":"KHASIGPT";
- const content=document.createElement("div");content.className="message-text";content.textContent=text;body.append(meta,content);
+ const content=document.createElement("div");content.className="message-text";renderMarkdown(content,text);body.append(meta,content);
  if(citations.length){const list=document.createElement("div");list.className="citations";citations.forEach(src=>{const chip=src.url?document.createElement("a"):document.createElement("span");chip.className="citation";chip.textContent=(src.type==="web"?"Web ":"Repo ")+src.id+" · "+src.title;chip.title=src.url||src.path||src.title;if(src.url){chip.href=src.url;chip.target="_blank";chip.rel="noopener noreferrer";}list.appendChild(chip);});body.appendChild(list);}
  wrap.appendChild(body);messages.appendChild(wrap);wrap.scrollIntoView({behavior:"smooth",block:"end"});
 }
