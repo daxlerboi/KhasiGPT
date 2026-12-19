@@ -283,7 +283,7 @@ WEB RESEARCH RULES:
     max_tokens = int(os.getenv("MAX_OUTPUT_TOKENS", "1800"))
     github_mcp_used = False
     github_intent = bool(re.search(
-        r"\\b(github|repository|repo|commit|pull request|pr|issue|workflow|actions|branch|codebase|source file)\\b",
+        r"\b(github|repository|repo|commit|pull request|pr|issue|workflow|actions|branch|codebase|source file)\b",
         payload.message, flags=re.IGNORECASE,
     ))
     try:
