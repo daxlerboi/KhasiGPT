@@ -199,7 +199,9 @@ async def chat(payload: ChatRequest):
     if payload.model not in AVAILABLE_MODELS:
         raise HTTPException(status_code=400, detail="That model is not enabled in the server configuration.")
 
-    detected_khasi = payload.language == "khasi" or is_likely_khasi(payload.message)
+    detected_khasi = payload.language == "khasi" or (
+        payload.language == "auto" and is_likely_khasi(payload.message)
+    )
     effective_language = payload.language if payload.language in {"english", "bilingual"} else ("khasi" if detected_khasi else payload.language)
     retrieval_query = payload.message
     if detected_khasi:
