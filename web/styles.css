@@ -149,3 +149,23 @@ textarea{font-size:14px;min-height:40px;max-height:180px}
 .history-chevron{display:inline-block;width:15px;font-size:15px;line-height:1;letter-spacing:0;transition:transform .18s ease;color:#91a487}
 .history-toggle[aria-expanded="false"] .history-chevron{transform:rotate(-90deg)}
 #history-content[hidden]{display:none}
+
+
+/* Keep the history section reachable in the sidebar on short/mobile screens. */
+.sidebar{
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:#39463a transparent;
+}
+.sidebar-bottom{flex-shrink:0}
+.history-heading{flex:0 0 auto}
+.history-heading .history-toggle{margin-left:0;margin-right:auto;flex:0 1 auto}
+.history-heading #clear-history{margin-left:auto;flex:0 0 auto}
+#history-content{min-height:0;flex:0 0 auto}
+#history-content[hidden]{display:none!important}
+.history-list{max-height:min(36vh,320px)}
+@media(max-width:760px){
+  .sidebar{padding-bottom:calc(18px + var(--safe-bottom))}
+  .history-list{max-height:min(34vh,280px)}
+}
