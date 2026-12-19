@@ -57,6 +57,19 @@ API base URL: `https://integrate.api.nvidia.com/v1`
 
 Edit `AVAILABLE_MODELS` in `.env` to expose additional NVIDIA-compatible model IDs in the selector. The server only accepts configured models. Keep API keys on the server; never put them in browser code or Git.
 
+## GitHub MCP integration
+
+KhasiGPT can optionally connect to GitHub's official remote MCP server at `https://api.githubcopilot.com/mcp/`. The backend discovers the server's tools and exposes read-only repository, code, issue, pull-request, commit, and workflow lookups to the selected model for relevant GitHub questions. Mutating tools are filtered out.
+
+Set these backend-only Vercel environment variables:
+
+- `GITHUB_MCP_URL=https://api.githubcopilot.com/mcp/`
+- `GITHUB_MCP_TOKEN=` a GitHub personal access token
+
+Create a fine-grained token limited to only the repositories KhasiGPT should inspect, with read-only access to repository contents, metadata, issues, pull requests, and Actions as needed. Add it in Vercel Project Settings → Environment Variables, then redeploy. Never put the token in browser code, the repository, or chat. The sidebar health indicator reports whether the connection is configured. GitHub MCP tool execution is model-directed and limited to a small number of read-only calls per chat request.
+
+The GitHub remote MCP server supports PAT authentication; see the [official GitHub MCP Server documentation](https://github.com/github/github-mcp-server).
+
 ## Current retrieval limitation
 
 The local repository index currently uses SQLite FTS5 keyword retrieval (not semantic/vector retrieval). On first knowledge request, the app attempts to sync approved text files from the public `Khasi_Language` and `Khasi_Culture_Research` repositories, then builds the index. On Vercel, the generated SQLite database and mirrored files use ephemeral `/tmp` storage, so cold instances may rebuild them. A five-minute due-check detects repository commits; this is opportunistic request-time sync, not a guaranteed background scheduler. For prompts detected as Khasi, the app also performs a live DuckDuckGo web search and passes a small set of attributed search snippets to the model. Search snippets are unverified leads, not proof of correct Khasi. The model remains responsible for composing the answer. The app does not download third-party corpora or dictionary contents. Semantic retrieval, persistent shared storage, full-page source verification, and a populated native-speaker-reviewed Khasi evaluation set remain future work.
