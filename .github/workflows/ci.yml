@@ -1,0 +1,24 @@
+name: KhasiGPT checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Compile Python modules
+        run: python -m compileall -q backend scripts
+      - name: Import FastAPI application
+        run: python -c "from backend.app.main import app; print(app.title)"
+      - name: Verify SQLite FTS5
+        run: python -c "import sqlite3; c=sqlite3.connect(':memory:'); c.execute('CREATE VIRTUAL TABLE test USING fts5(content)'); print('FTS5 available')"
