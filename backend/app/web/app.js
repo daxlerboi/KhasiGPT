@@ -8,7 +8,7 @@ function addMessage(role,text,citations=[]){
  const body=document.createElement("div");body.className="message-body";
  const meta=document.createElement("div");meta.className="message-meta";meta.textContent=role==="user"?"YOU":"KHASIGPT";
  const content=document.createElement("div");content.className="message-text";content.textContent=text;body.append(meta,content);
- if(citations.length){const list=document.createElement("div");list.className="citations";citations.forEach(src=>{const chip=document.createElement("span");chip.className="citation";chip.textContent="["+src.id+"] "+src.title;chip.title=src.path;list.appendChild(chip);});body.appendChild(list);}
+ if(citations.length){const list=document.createElement("div");list.className="citations";citations.forEach(src=>{const chip=src.url?document.createElement("a"):document.createElement("span");chip.className="citation";chip.textContent=(src.type==="web"?"Web ":"Repo ")+src.id+" · "+src.title;chip.title=src.url||src.path||src.title;if(src.url){chip.href=src.url;chip.target="_blank";chip.rel="noopener noreferrer";}list.appendChild(chip);});body.appendChild(list);}
  wrap.appendChild(body);messages.appendChild(wrap);wrap.scrollIntoView({behavior:"smooth",block:"end"});
 }
 function typing(){const n=document.createElement("div");n.className="typing";n.id="typing";n.textContent="KhasiGPT is thinking";messages.appendChild(n);n.scrollIntoView({behavior:"smooth",block:"end"});}
