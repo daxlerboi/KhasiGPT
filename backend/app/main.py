@@ -13,9 +13,15 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-ROOT = Path(__file__).resolve().parents[2]
+APP_DIR = Path(__file__).resolve().parent
+# Locally, use the repository root. On Vercel's Python function bundle,
+# the backend root is /var/task and the web assets ship beside this module.
+REPO_ROOT = APP_DIR.parents[1]
+ROOT = REPO_ROOT if (REPO_ROOT / "web").is_dir() else APP_DIR.parent
 load_dotenv(ROOT / ".env")
 WEB_DIR = ROOT / "web"
+if not WEB_DIR.is_dir():
+    WEB_DIR = APP_DIR / "web"
 DB_PATH = Path(os.getenv("KHASIGPT_DB", "data/khasi_gpt.db"))
 if not DB_PATH.is_absolute():
     DB_PATH = ROOT / DB_PATH
