@@ -56,12 +56,12 @@ def open_db():
     return conn
 
 
-def ensure_knowledge_index(force_sync: bool = False) -> None:
+def ensure_knowledge_index() -> None:
     """Refresh the private language repository periodically, then ensure a usable index exists."""
     try:
         from .ingest import build_index
         from .repo_sync import refresh_if_due
-        refresh_if_due(str(DB_PATH), build_index, force=force_sync)
+        refresh_if_due(str(DB_PATH), build_index)
     except Exception as exc:
         print(f"Khasi language repository sync skipped: {exc}")
     if DB_PATH.exists():
@@ -131,7 +131,7 @@ async def health():
 async def sync_status():
     # A status visit also triggers the normal due-check so the dashboard can
     # report the result of a real repository sync, not just empty process state.
-    ensure_knowledge_index(force_sync=True)
+    ensure_knowledge_index()
     from .repo_sync import status as language_repo_status
     result = language_repo_status()
     try:
