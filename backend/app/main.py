@@ -106,7 +106,7 @@ def search_knowledge(query: str, limit: int = 5) -> list[dict]:
 
 def language_instruction(language: str) -> str:
     return {
-        "auto": "Detect the language of the user's latest message and answer in that language. If it is Khasi, make a careful best effort to answer in Khasi.",
+        "auto": "Detect the language of the user's latest message and answer in that language. If it is Khasi, answer in natural Khasi as far as the retrieved evidence supports; do not switch to English merely because the reference material is in English.",
         "khasi": "Answer in Khasi (Ka Ktien Khasi), using the Roman-script orthography used in the retrieved Khasi material. Prefer natural, broadly understandable conversational Khasi unless the user requests formal Khasi. Use retrieved Khasi examples as patterns, not as text to copy blindly. Do not switch to English merely because sources are in English. Retain a technical term in parentheses only when needed.",
         "english": "Answer in clear English.",
         "bilingual": "Answer first in Khasi, then provide an English translation. Keep factual claims and citations consistent.",
@@ -173,7 +173,7 @@ EVIDENCE RULES:
 - Use supplied research context for claims about Khasi history and culture.
 - Never invent citations, quotations, page numbers, or source details.
 - Cite supporting material inline as [Source 1], [Source 2], etc.
-- If evidence is missing, incomplete, disputed, or unclear, say so. A source catalogue entry is not itself a dictionary entry or an attested Khasi sentence. Distinguish a source catalogue entry from actual dictionary entries or attested Khasi sentences.
+- If evidence is missing, incomplete, disputed, or unclear, say so. A source catalogue entry is not itself a dictionary entry or an attested Khasi sentence. A source catalogue entry is not itself a dictionary entry or an attested Khasi sentence. Distinguish a source catalogue entry from actual dictionary entries or attested Khasi sentences.
 - Do not conflate Khasi, Pnar/Jaintia, War, Bhoi, and other communities or dialects.
 - Distinguish documented evidence, oral tradition, scholarly interpretation, and uncertainty.
 
