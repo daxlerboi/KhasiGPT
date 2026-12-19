@@ -13,7 +13,7 @@ A passage about oral traditions and community memory.
     chunks = split_markdown(raw, chunk_chars=400, overlap=40)
     assert chunks
     assert chunks[0][0] == "Khasi history"
-    assert "Khasi history" in chunks[0][1]
+    assert "first paragraph" in chunks[0][1]
     assert any(heading == "Oral traditions" for heading, _ in chunks)
 
 
