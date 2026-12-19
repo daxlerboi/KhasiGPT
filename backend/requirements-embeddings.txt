@@ -1,0 +1,2 @@
+# Optional local semantic retrieval. Install only when ENABLE_SEMANTIC_SEARCH=true.
+sentence-transformers>=3.0,<6.0

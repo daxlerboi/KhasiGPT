@@ -2,7 +2,7 @@ name: KhasiGPT checks
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feat/**"]
   pull_request:
     branches: [main]
 
@@ -15,9 +15,11 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: pip install -r backend/requirements.txt
+        run: pip install -r backend/requirements.txt pytest
       - name: Compile Python modules
-        run: python -m compileall -q backend scripts
+        run: python -m compileall -q backend scripts tests
+      - name: Run unit tests
+        run: pytest -q
       - name: Import FastAPI application
         run: python -c "from backend.app.main import app; print(app.title)"
       - name: Verify SQLite FTS5
