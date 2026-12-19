@@ -71,7 +71,7 @@ async function loadConfig(){
  try{
   const [h,m]=await Promise.all([fetch("/api/health"),fetch("/api/models")]);const health=await h.json(),data=await m.json();
   model.replaceChildren();data.models.forEach(item=>{const opt=document.createElement("option");opt.value=item.id;opt.textContent=item.label;opt.title=item.id;opt.selected=item.id===data.default;model.appendChild(opt);});
-  if(health.nvidia_configured){$("#status-dot").classList.add("ready");$("#status-title").textContent="API configured";$("#status-detail").textContent=health.github_mcp_configured?"NVIDIA ready · GitHub MCP connected":"NVIDIA ready · GitHub MCP not connected";}
+  if(health.nvidia_configured){$("#status-dot").classList.add("ready");$("#status-title").textContent="API configured";$("#status-detail").textContent=health.github_mcp_configured?"NVIDIA ready · GitHub MCP configured":"NVIDIA ready · GitHub MCP not connected";}
   else{$("#status-title").textContent="Setup required";$("#status-detail").textContent="Add your NVIDIA API key";}
  }catch{$("#status-title").textContent="Backend unavailable";$("#status-detail").textContent="Start the FastAPI server";}
 }
