@@ -1,0 +1,7 @@
+{
+  "functions": {
+    "backend/app/main.py": {
+      "includeFiles": "{scripts/**,knowledge_base/**}"
+    }
+  }
+}
