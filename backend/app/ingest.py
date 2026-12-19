@@ -11,7 +11,21 @@ from pathlib import Path
 # as an ordinary import, rather than relying on a subprocess script path.
 APP_DIR = Path(__file__).resolve().parent
 REPO_ROOT = APP_DIR.parents[1]
-KNOWLEDGE_DIR = Path(os.getenv("KNOWLEDGE_DIR", str(REPO_ROOT / "knowledge_base")))
+
+# Vercel's FastAPI project is rooted at /var, with this module under /var/app.
+# Keep the knowledge files beside the function so they are included reliably.
+def resolve_knowledge_dir() -> Path:
+    configured = os.getenv("KNOWLEDGE_DIR")
+    if configured:
+        return Path(configured)
+    candidates = (
+        APP_DIR / "knowledge_base",
+        REPO_ROOT / "knowledge_base",
+        REPO_ROOT / "backend" / "knowledge_base",
+    )
+    return next((path for path in candidates if path.is_dir()), candidates[0])
+
+KNOWLEDGE_DIR = resolve_knowledge_dir()
 DB_DEFAULT = "/tmp/khasi_gpt.db" if os.getenv("VERCEL") == "1" else str(REPO_ROOT / "data" / "khasi_gpt.db")
 
 
