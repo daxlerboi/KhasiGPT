@@ -57,12 +57,15 @@ def open_db():
 
 
 def ensure_knowledge_index() -> None:
-    """Build the local FTS index on first use (including Vercel cold starts)."""
+    """Refresh the private language repository periodically, then ensure a usable index exists."""
+    try:
+        from .ingest import build_index
+        from .repo_sync import refresh_if_due
+        refresh_if_due(str(DB_PATH), build_index)
+    except Exception as exc:
+        print(f"Khasi language repository sync skipped: {exc}")
     if DB_PATH.exists():
         return
-    # Import the indexer from the same directory as this function. This is
-    # statically discoverable by Vercel's Python bundler and avoids subprocess
-    # paths that can disappear from a serverless function bundle.
     try:
         from .ingest import build_index
         indexed_count = build_index(DB_PATH)
@@ -118,8 +121,16 @@ async def home():
 
 @app.get("/api/health")
 async def health():
+    from .repo_sync import status as language_repo_status
     return {"status": "ok", "nvidia_configured": bool(os.getenv("NVIDIA_API_KEY")),
-            "default_model": DEFAULT_MODEL, "indexed_database_exists": DB_PATH.exists()}
+            "default_model": DEFAULT_MODEL, "indexed_database_exists": DB_PATH.exists(),
+            "language_repository": language_repo_status()}
+
+
+@app.get("/api/sync-status")
+async def sync_status():
+    from .repo_sync import status as language_repo_status
+    return language_repo_status()
 
 
 @app.get("/api/models")
