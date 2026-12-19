@@ -8,7 +8,9 @@ A research-grounded Khasi knowledge assistant. The goal is to accept Khasi and E
 - Nemotron 3 Ultra 550B-A55B default model
 - Runtime model selector, initially including Nemotron 3.5 Super VL 120B
 - Auto / Khasi / English / Khasi + English response modes
-- Local Markdown + Khasi source-registry indexing with SQLite FTS5 keyword retrieval
+- Periodic public-repository sync for Khasi language and culture research, indexed with SQLite FTS5
+- Live web search for prompts detected as Khasi, with separate repository and web citations
+- Model-first answer generation: retrieved material grounds the model rather than replacing its reasoning
 - Source references attached to answers
 
 **Khasi language quality is experimental.** Khasi is not in Nemotron 3 Ultra's published supported-language list. We need a test set reviewed by fluent Khasi speakers before claiming reliable Khasi fluency.
@@ -57,7 +59,7 @@ Edit `AVAILABLE_MODELS` in `.env` to expose additional NVIDIA-compatible model I
 
 ## Current retrieval limitation
 
-The current index uses SQLite FTS5 keyword search. The app builds the index on first knowledge request if it is missing; on Vercel it stores the generated SQLite database in writable `/tmp` storage. It indexes the mirrored Khasi research Markdown and turns each entry in `source_registry.json` into a searchable source-metadata document. This is a lightweight RAG baseline, not semantic or hybrid retrieval. It does not download third-party corpora or dictionary contents. New commits to `Khasi_Language` do not automatically appear here: sync the approved files and rerun ingestion. Multilingual embeddings, automated private-repository sync, PDF ingestion, streaming, and a populated native-speaker-reviewed Khasi evaluation set remain future work.
+The local repository index currently uses SQLite FTS5 keyword retrieval (not semantic/vector retrieval). On first knowledge request, the app attempts to sync approved text files from the public `Khasi_Language` and `Khasi_Culture_Research` repositories, then builds the index. On Vercel, the generated SQLite database and mirrored files use ephemeral `/tmp` storage, so cold instances may rebuild them. A five-minute due-check detects repository commits; this is opportunistic request-time sync, not a guaranteed background scheduler. For prompts detected as Khasi, the app also performs a live DuckDuckGo web search and passes a small set of attributed search snippets to the model. Search snippets are unverified leads, not proof of correct Khasi. The model remains responsible for composing the answer. The app does not download third-party corpora or dictionary contents. Semantic retrieval, persistent shared storage, full-page source verification, and a populated native-speaker-reviewed Khasi evaluation set remain future work.
 
 ## API
 - `GET /api/health`
