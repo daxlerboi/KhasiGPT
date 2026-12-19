@@ -75,10 +75,18 @@ def ensure_knowledge_index() -> None:
         raise HTTPException(status_code=503, detail="Khasi knowledge index was built but contains no documents.")
 
 
-def search_knowledge(query: str, limit: int = 5) -> list[dict]:
+def search_knowledge(query: str, limit: int = 8) -> list[dict]:
+    """Retrieve a small set of relevant passages, preferring title matches over incidental mentions."""
     ensure_knowledge_index()
-    words = re.findall(r"[\wÀ-ÿ]+", query, flags=re.UNICODE)
-    words = [w for w in words if len(w) > 1][:12]
+    stopwords = {
+        "the", "and", "for", "with", "from", "this", "that", "what", "when",
+        "where", "which", "who", "how", "why", "please", "explain", "tell",
+        "about", "into", "your", "you", "are", "is", "was", "were", "can",
+        "could", "would", "should", "does", "did", "have", "has", "had",
+        "khasi", "language", "culture", "language", "grammar", "vocabulary",
+    }
+    words = re.findall(r"[\wÀ-ÿ]+", query.lower(), flags=re.UNICODE)
+    words = list(dict.fromkeys(w for w in words if len(w) > 2 and w not in stopwords))[:18]
     if not words:
         return []
     fts_query = " OR ".join('"' + w.replace('"', '""') + '"' for w in words)
@@ -87,7 +95,8 @@ def search_knowledge(query: str, limit: int = 5) -> list[dict]:
             rows = conn.execute(
                 """SELECT documents.id, documents.title, documents.path, documents.content
                    FROM document_search JOIN documents ON documents.id = document_search.rowid
-                   WHERE document_search MATCH ? ORDER BY bm25(document_search) LIMIT ?""",
+                   WHERE document_search MATCH ?
+                   ORDER BY bm25(document_search, 5.0, 1.0) LIMIT ?""",
                 (fts_query, limit),
             ).fetchall()
         return [dict(row) for row in rows]
@@ -97,15 +106,19 @@ def search_knowledge(query: str, limit: int = 5) -> list[dict]:
 
 
 def is_likely_khasi(text: str) -> bool:
-    # Lightweight Auto-mode routing. The language selector can always force Khasi.
+    """Conservative Auto-mode detection; avoid routing English containing 'me' as Khasi."""
     tokens = set(re.findall(r"[\wÀ-ÿ]+", text.lower(), flags=re.UNICODE))
-    markers = {
-        "nga", "phi", "ngi", "me", "ma", "u", "ka", "ki", "ba", "ym", "ïa",
-        "ha", "sha", "na", "jong", "hynrei", "kumno", "khublei", "sngewbha",
-        "bha", "long", "ieit", "mynta", "hangne", "hangta", "kiei", "mano",
-        "shano", "lada", "ruh", "kane", "kata", "kito", "kine", "jing",
+    distinctive = {
+        "nga", "phi", "ngi", "ma", "ym", "ïa", "jong", "hynrei", "kumno",
+        "khublei", "sngewbha", "ieit", "mynta", "hangne", "hangta", "kiei",
+        "mano", "shano", "lada", "kane", "kata", "kito", "kine", "jing",
+        "shibun", "sngap", "bam", "thiah", "leit", "wan", "shong", "tip",
+        "pynshai", "kylli", "jubab", "kren", "ktien", "khasi", "jingmut",
     }
-    return bool(tokens.intersection(markers))
+    common = {"u", "ka", "ki", "ba", "ha", "sha", "na", "bha", "long", "ruh"}
+    hits = len(tokens.intersection(distinctive))
+    common_hits = len(tokens.intersection(common))
+    return hits >= 1 or (common_hits >= 2 and len(tokens) >= 4)
 
 
 def format_web_context(results: list[dict]) -> str:
@@ -190,8 +203,8 @@ async def chat(payload: ChatRequest):
     effective_language = payload.language if payload.language in {"english", "bilingual"} else ("khasi" if detected_khasi else payload.language)
     retrieval_query = payload.message
     if detected_khasi:
-        retrieval_query += " Khasi language vocabulary grammar conversational examples sentence patterns translation usage"
-    retrieved = search_knowledge(retrieval_query, limit=7)
+        retrieval_query += " Khasi sentence examples word meaning usage conversational translation"
+    retrieved = search_knowledge(retrieval_query, limit=8)
     web_results = []
     if detected_khasi:
         try:
@@ -199,13 +212,27 @@ async def chat(payload: ChatRequest):
             web_results = await search_khasi_web(payload.message)
         except Exception as exc:
             print(f"Khasi web research unavailable: {exc}")
-    system_prompt = f"""You are KhasiGPT, a careful Khasi-language assistant. Help with natural Khasi conversation, English ↔ Khasi translation, vocabulary, grammar explanations, and sourced cultural or historical questions.
+    system_prompt = f"""You are KhasiGPT, a helpful, conversational Khasi-language assistant. Your job is to understand what the user is trying to do and answer that request directly—not to produce a generic research essay every time.
+
+RESPONSE QUALITY:
+- First identify the task: conversation, translation, vocabulary, grammar, writing correction, learning help, or cultural/historical research.
+- For greetings and ordinary conversation, reply naturally and briefly. Do not add headings, lists, citations, or long explanations unless requested.
+- For translation, give the most natural meaning-preserving translation first. Add a short note only if wording, context, or dialect changes the meaning.
+- For vocabulary, give the word/phrase, meaning, a natural example, and any important usage distinction. Do not invent example sentences and label them verified.
+- For grammar, explain the rule plainly, then show a small number of examples with English meanings. Distinguish an established rule from a tentative pattern.
+- For corrections, show the corrected version and explain only the important changes. Do not claim a sentence is wrong merely because it is absent from the archive.
+- For cultural or historical questions, answer with a clear, evidence-led explanation and relevant citations. Separate documented facts from oral tradition and interpretation.
+- Match the user's requested length and tone. Prefer a direct answer over filler, repeated disclaimers, or unnecessary introductions.
+- Do not force Khasi into an English question. In Auto mode, answer in the language the user actually used.
+- If the request is ambiguous, ask one short clarification rather than guessing.
+- Use Markdown only when it improves readability; do not wrap a simple conversational answer in headings or bullet points.
 
 KHASI LANGUAGE QUALITY:
 - For translation, preserve meaning, tense, intent, politeness and context; do not translate word-for-word when that would sound unnatural.
 - Prefer reviewed conversational Khasi examples for everyday requests and formal written examples for academic/formal requests.
 - Do not invent Khasi words, grammar rules, idioms or example sentences and present them as verified.
-- If retrieved material contains no suitable Khasi examples, make a cautious best effort and say that the phrasing should be checked by a fluent Khasi speaker.
+- If retrieved material contains no suitable Khasi examples, make a cautious best effort. Mention uncertainty briefly only where it affects the answer; do not attach the same generic warning to every simple reply.
+- When the user writes in Khasi, respond in Khasi unless they request another language. If the input mixes Khasi and English, follow the dominant language and preserve useful technical English terms.
 - Preserve spelling and punctuation from source material. Do not silently merge Khasi with Pnar/Jaintia, War, Bhoi or other varieties.
 
 LANGUAGE:
