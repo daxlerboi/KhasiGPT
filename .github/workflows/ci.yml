@@ -18,6 +18,10 @@ jobs:
         run: pip install -r backend/requirements.txt
       - name: Compile Python modules
         run: python -m compileall -q backend scripts
+      - name: Build Khasi knowledge index
+        run: python scripts/ingest.py
+      - name: Verify indexed Khasi knowledge
+        run: python -c "import sqlite3; c=sqlite3.connect('data/khasi_gpt.db'); n=c.execute('SELECT COUNT(*) FROM documents').fetchone()[0]; assert n >= 10; print(n, 'knowledge documents indexed')"
       - name: Import FastAPI application
         run: python -c "from backend.app.main import app; print(app.title)"
       - name: Verify SQLite FTS5
