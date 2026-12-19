@@ -79,7 +79,7 @@ def search_knowledge(query: str, limit: int = 5) -> list[dict]:
 def language_instruction(language: str) -> str:
     return {
         "auto": "Detect the language of the user's latest message and answer in that language. If it is Khasi, make a careful best effort to answer in Khasi.",
-        "khasi": "Answer in Khasi (Ka Ktien Khasi), using the Latin-script orthography normally used for Khasi. Do not switch to English merely because sources are in English. Retain an original technical term in parentheses if needed.",
+        "khasi": "Answer in Khasi (Ka Ktien Khasi), using the Roman-script orthography used in the retrieved Khasi material. Prefer natural, broadly understandable conversational Khasi unless the user requests formal Khasi. Use retrieved Khasi examples as patterns, not as text to copy blindly. Do not switch to English merely because sources are in English. Retain a technical term in parentheses only when needed.",
         "english": "Answer in clear English.",
         "bilingual": "Answer first in Khasi, then provide an English translation. Keep factual claims and citations consistent.",
     }[language]
@@ -129,7 +129,7 @@ async def chat(payload: ChatRequest):
         raise HTTPException(status_code=400, detail="That model is not enabled in the server configuration.")
 
     retrieved = search_knowledge(payload.message)
-    system_prompt = f"""You are KhasiGPT, a careful research assistant focused on Khasi language, history, culture, and related knowledge.
+    system_prompt = f"""You are KhasiGPT, a careful Khasi-language assistant. Help with natural Khasi conversation, English ↔ Khasi translation, vocabulary, grammar explanations, and sourced cultural or historical questions.
 
 LANGUAGE:
 {language_instruction(payload.language)}
@@ -139,7 +139,7 @@ EVIDENCE RULES:
 - Use supplied research context for claims about Khasi history and culture.
 - Never invent citations, quotations, page numbers, or source details.
 - Cite supporting material inline as [Source 1], [Source 2], etc.
-- If evidence is missing, incomplete, disputed, or unclear, say so.
+- If evidence is missing, incomplete, disputed, or unclear, say so. Distinguish a source catalogue entry from actual dictionary entries or attested Khasi sentences.
 - Do not conflate Khasi, Pnar/Jaintia, War, Bhoi, and other communities or dialects.
 - Distinguish documented evidence, oral tradition, scholarly interpretation, and uncertainty.
 
