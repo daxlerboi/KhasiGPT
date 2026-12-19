@@ -141,3 +141,11 @@ textarea{font-size:14px;min-height:40px;max-height:180px}
 .history-empty,.history-status{padding:5px 9px;color:#718071;font-size:9px;line-height:1.5}
 .history-status{margin-top:5px;color:#647363}
 @media(max-width:760px){.history-list{max-height:38vh}.history-delete{opacity:1}}
+
+/* Expandable history control */
+.history-heading{justify-content:space-between}
+.history-toggle{display:flex;align-items:center;gap:9px;min-width:0;border:0;padding:5px 0;background:transparent;color:#8f9d8b;font:700 9px var(--sans);letter-spacing:1.3px;cursor:pointer}
+.history-toggle:hover{color:#e4eddf}
+.history-chevron{display:inline-block;width:15px;font-size:15px;line-height:1;letter-spacing:0;transition:transform .18s ease;color:#91a487}
+.history-toggle[aria-expanded="false"] .history-chevron{transform:rotate(-90deg)}
+#history-content[hidden]{display:none}
