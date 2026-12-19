@@ -87,7 +87,7 @@ def status():
 def refresh_if_due(db_path, build_index):
     global _last_check, _last_commits, _last_sync_at, _last_error, _last_counts
     now = time.monotonic()
-    if now - _last_check < CHECK_INTERVAL:
+    if _last_check and now - _last_check < CHECK_INTERVAL:
         return False
     _last_check = now
     try:
