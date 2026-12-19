@@ -8,7 +8,7 @@ A research-grounded Khasi knowledge assistant. The goal is to accept Khasi and E
 - Nemotron 3 Ultra 550B-A55B default model
 - Runtime model selector, initially including Nemotron 3.5 Super VL 120B
 - Auto / Khasi / English / Khasi + English response modes
-- Local Markdown indexing with SQLite FTS5 keyword retrieval
+- Local Markdown + Khasi source-registry indexing with SQLite FTS5 keyword retrieval
 - Source references attached to answers
 
 **Khasi language quality is experimental.** Khasi is not in Nemotron 3 Ultra's published supported-language list. We need a test set reviewed by fluent Khasi speakers before claiming reliable Khasi fluency.
@@ -57,7 +57,7 @@ Edit `AVAILABLE_MODELS` in `.env` to expose additional NVIDIA-compatible model I
 
 ## Current retrieval limitation
 
-The first index uses SQLite FTS5 keyword search. It is a lightweight RAG baseline, not yet semantic or hybrid retrieval. Multilingual embeddings, repository sync, PDF ingestion, streaming, and a Khasi evaluation suite are planned next.
+The current index uses SQLite FTS5 keyword search. It indexes the mirrored Khasi research Markdown and turns each entry in `source_registry.json` into a searchable source-metadata document. This is a lightweight RAG baseline, not semantic or hybrid retrieval. It does not download third-party corpora or dictionary contents. New commits to `Khasi_Language` do not automatically appear here: sync the approved files and rerun ingestion. Multilingual embeddings, automated private-repository sync, PDF ingestion, streaming, and a populated native-speaker-reviewed Khasi evaluation set remain future work.
 
 ## API
 - `GET /api/health`
