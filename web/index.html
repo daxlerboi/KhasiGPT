@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101510">
+<meta name="description" content="KhasiGPT — a research-grounded Khasi knowledge assistant.">
+<title>KhasiGPT — Knowledge, rooted in Khasi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<div class="app-shell">
+<aside class="sidebar" id="sidebar">
+<a class="brand" href="/"><span class="brand-mark">K</span><span><strong>KhasiGPT</strong><small>Research assistant</small></span></a>
+<button class="new-chat" id="new-chat"><span>＋</span> New conversation</button>
+<div class="side-label">YOUR SPACE</div><div class="side-link active"><span>◈</span> Chat</div>
+<div class="side-link"><span>⌕</span> Research library <span class="soon">SOON</span></div>
+<div class="side-link"><span>◷</span> History <span class="soon">SOON</span></div>
+<div class="sidebar-bottom"><div class="status-card"><span class="status-dot" id="status-dot"></span><div><strong id="status-title">Connecting…</strong><small id="status-detail">Checking API configuration</small></div></div>
+<div class="side-foot">Built to preserve, explore<br>and understand Khasi knowledge.</div></div>
+</aside>
+<main class="main">
+<header class="topbar"><button class="mobile-menu" id="mobile-menu" aria-label="Open menu">☰</button><div class="breadcrumb">Workspace <span>/</span> <strong>New chat</strong></div><div class="top-actions"><span class="private-pill"><i></i> Private workspace</span></div></header>
+<section class="chat-area" id="chat-area">
+<div class="welcome" id="welcome">
+<div class="eyebrow"><span></span> A NEW WAY TO EXPLORE KHASI KNOWLEDGE</div><div class="hero-symbol">K<span>·</span></div>
+<h1>Knowledge, rooted<br>in <em>Khasi.</em></h1>
+<p class="hero-copy">Ask questions in Khasi or English. Explore language, history, culture and research — with evidence behind the answers.</p>
+<div class="suggestions">
+<button class="suggestion" data-prompt="What does the current research say about the origins of the Khasi language?"><span>⌁</span><b>Language & origins</b><small>Explore Khasi linguistic history</small></button>
+<button class="suggestion" data-prompt="What archaeological evidence is available about early Khasi history?"><span>⌂</span><b>History & archaeology</b><small>Discover evidence and timelines</small></button>
+<button class="suggestion" data-prompt="How should oral traditions be documented and compared with written historical sources?"><span>◉</span><b>Oral traditions</b><small>Understand stories and sources</small></button>
+</div>
+<div class="welcome-note"><span>✳</span> Answers use indexed research when available. Khasi language quality is being actively evaluated.</div>
+</div><div class="messages" id="messages" aria-live="polite"></div>
+</section>
+<footer class="composer-wrap">
+<div class="composer-tools"><label class="control-label">MODEL</label><select id="model-select" aria-label="Select model"><option>Loading models…</option></select><span class="tool-divider"></span><label class="control-label" for="language-select">RESPONSE</label>
+<select id="language-select" aria-label="Response language"><option value="auto">Auto detect</option><option value="khasi">Khasi</option><option value="english">English</option><option value="bilingual">Khasi + English</option></select></div>
+<form class="composer" id="chat-form"><textarea id="prompt" rows="1" placeholder="Ask KhasiGPT anything… / Kylli ïa KhasiGPT…" aria-label="Your message"></textarea>
+<div class="composer-bottom"><span class="input-hint">Enter to send · Shift + Enter for a new line</span><button class="send-button" id="send-button" type="submit" aria-label="Send message">↑</button></div></form>
+<div class="disclaimer">KhasiGPT can make mistakes. Verify important cultural and historical claims with original sources and knowledgeable community members.</div>
+</footer>
+</main></div><script src="/static/app.js"></script>
+</body></html>
