@@ -36,7 +36,7 @@ python -m venv .venv
 pip install -r backend/requirements.txt
 ```
 
-Copy `.env.example` to `.env`, set `NVIDIA_API_KEY`, then add permitted Markdown research files to `knowledge_base/`.
+Copy `.env.example` to `.env` and set `NVIDIA_API_KEY`. The Khasi language research snapshot is already included under `knowledge_base/language_reference/`. To refresh it from the separate private repository, set `KHASI_LANGUAGE_TOKEN` to a GitHub token with read access, then run `python scripts/sync_language_repo.py`.
 
 ```bash
 python scripts/ingest.py
@@ -57,7 +57,7 @@ Edit `AVAILABLE_MODELS` in `.env` to expose additional NVIDIA-compatible model I
 
 ## Current retrieval limitation
 
-The current index uses SQLite FTS5 keyword search. It indexes the mirrored Khasi research Markdown and turns each entry in `source_registry.json` into a searchable source-metadata document. This is a lightweight RAG baseline, not semantic or hybrid retrieval. It does not download third-party corpora or dictionary contents. New commits to `Khasi_Language` do not automatically appear here: sync the approved files and rerun ingestion. Multilingual embeddings, automated private-repository sync, PDF ingestion, streaming, and a populated native-speaker-reviewed Khasi evaluation set remain future work.
+The current index uses SQLite FTS5 keyword search. The app builds the index on first knowledge request if it is missing; on Vercel it stores the generated SQLite database in writable `/tmp` storage. It indexes the mirrored Khasi research Markdown and turns each entry in `source_registry.json` into a searchable source-metadata document. This is a lightweight RAG baseline, not semantic or hybrid retrieval. It does not download third-party corpora or dictionary contents. New commits to `Khasi_Language` do not automatically appear here: sync the approved files and rerun ingestion. Multilingual embeddings, automated private-repository sync, PDF ingestion, streaming, and a populated native-speaker-reviewed Khasi evaluation set remain future work.
 
 ## API
 - `GET /api/health`
