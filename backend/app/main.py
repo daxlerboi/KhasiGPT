@@ -198,8 +198,10 @@ async def chat(payload: ChatRequest):
     api_key = os.getenv("NVIDIA_API_KEY", "").strip()
     if not api_key:
         raise HTTPException(status_code=503, detail="NVIDIA API key is not configured. Add NVIDIA_API_KEY to your .env file.")
-    if payload.model not in AVAILABLE_MODELS:
-        raise HTTPException(status_code=400, detail="That model is not enabled in the server configuration.")
+    # Browsers can retain an old model selection after a deployment changes
+    # the server allowlist. Recover with the configured default instead of
+    # failing the user's chat request.
+    selected_model = payload.model if payload.model in AVAILABLE_MODELS else DEFAULT_MODEL
 
     detected_khasi = payload.language == "khasi" or (
         payload.language == "auto" and is_likely_khasi(payload.message)
@@ -293,14 +295,14 @@ WEB RESEARCH RULES:
             if github_mcp_configured():
                 try:
                     answer, github_mcp_used = await complete_with_github_mcp(
-                        messages=messages, model=payload.model, nvidia_base_url=NVIDIA_BASE_URL,
+                        messages=messages, model=selected_model, nvidia_base_url=NVIDIA_BASE_URL,
                         nvidia_api_key=api_key, temperature=temperature, max_tokens=max_tokens,
                     )
                 except Exception as mcp_exc:
                     print(f"GitHub MCP unavailable; falling back to normal model response: {mcp_exc}")
 
         if answer is None:
-            body = {"model": payload.model, "messages": messages, "temperature": temperature,
+            body = {"model": selected_model, "messages": messages, "temperature": temperature,
                     "top_p": 0.9, "max_tokens": max_tokens, "stream": False}
             async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=20.0)) as client:
                 response = await client.post(f"{NVIDIA_BASE_URL}/chat/completions",
@@ -315,6 +317,6 @@ WEB RESEARCH RULES:
 
     citations = [{"id": i, "title": item["title"], "path": item["path"], "type": "repository"} for i, item in enumerate(retrieved, 1)]
     citations.extend({"id": i, "title": item["title"], "url": item["url"], "type": "web"} for i, item in enumerate(web_results, 1))
-    return {"answer": answer, "model": payload.model, "language": effective_language,
+    return {"answer": answer, "model": selected_model, "language": effective_language,
             "retrieval": "sqlite-fts5+live-web" if detected_khasi else ("sqlite-fts5" if retrieved else "no-matches"),
             "web_search_performed": detected_khasi, "github_mcp_used": github_mcp_used, "citations": citations}
