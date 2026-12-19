@@ -94,6 +94,7 @@ input.addEventListener("input",()=>{input.style.height="auto";input.style.height
 input.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();form.requestSubmit();}});
 document.querySelectorAll(".suggestion").forEach(b=>b.addEventListener("click",()=>sendMessage(b.dataset.prompt)));
 $("#new-chat").addEventListener("click",()=>{activeId=null;history=[];messages.replaceChildren();welcome.hidden=false;$(".breadcrumb strong").textContent="New chat";renderHistory();input.focus();});
+$("#history-toggle").addEventListener("click",()=>{const toggle=$("#history-toggle"),content=$("#history-content");const expanded=toggle.getAttribute("aria-expanded")==="true";toggle.setAttribute("aria-expanded",String(!expanded));content.hidden=expanded;});
 $("#clear-history").addEventListener("click",()=>{
  if(!conversations.length)return;
  if(!confirm("Delete all saved conversations from this browser?"))return;
