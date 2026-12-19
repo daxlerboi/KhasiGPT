@@ -6,12 +6,12 @@ A research-grounded Khasi knowledge assistant. The goal is to accept Khasi and E
 - FastAPI web application and API
 - NVIDIA OpenAI-compatible API integration
 - Nemotron 3 Ultra 550B-A55B default model
-- Configurable model selector
+- Runtime model selector, initially including Nemotron 3.5 Super VL 120B
 - Auto / Khasi / English / Khasi + English response modes
 - Local Markdown indexing with SQLite FTS5 keyword retrieval
 - Source references attached to answers
 
-**Khasi language quality is experimental.** Khasi is not in Nemotron's published supported-language list. We need a test set reviewed by fluent Khasi speakers before claiming reliable Khasi fluency.
+**Khasi language quality is experimental.** Khasi is not in Nemotron 3 Ultra's published supported-language list. We need a test set reviewed by fluent Khasi speakers before claiming reliable Khasi fluency.
 
 ## Structure
 
@@ -31,7 +31,7 @@ Requires Python 3.10+ and an NVIDIA API key from https://build.nvidia.com/.
 
 ```bash
 python -m venv .venv
-# Windows: .venv\\Scripts\\activate
+# Windows: .venv\Scripts\activate
 # macOS/Linux: source .venv/bin/activate
 pip install -r backend/requirements.txt
 ```
@@ -45,12 +45,18 @@ uvicorn backend.app.main:app --reload
 
 Open http://127.0.0.1:8000.
 
-## NVIDIA
-Default model: `nvidia/nemotron-3-ultra-550b-a55b`
-Base URL: `https://integrate.api.nvidia.com/v1`
-Add model IDs to `AVAILABLE_MODELS` in `.env` to expose them in the selector. The API only accepts configured models. Keep API keys on the server; never put them in browser code or Git.
+## NVIDIA model configuration
+
+Default: `nvidia/nemotron-3-ultra-550b-a55b`
+
+Alternative initially configured: `nvidia/nemotron-3.5-super-vl-120b-a12b`
+
+API base URL: `https://integrate.api.nvidia.com/v1`
+
+Edit `AVAILABLE_MODELS` in `.env` to expose additional NVIDIA-compatible model IDs in the selector. The server only accepts configured models. Keep API keys on the server; never put them in browser code or Git.
 
 ## Current retrieval limitation
+
 The first index uses SQLite FTS5 keyword search. It is a lightweight RAG baseline, not yet semantic or hybrid retrieval. Multilingual embeddings, repository sync, PDF ingestion, streaming, and a Khasi evaluation suite are planned next.
 
 ## API
@@ -60,4 +66,5 @@ The first index uses SQLite FTS5 keyword search. It is a lightweight RAG baselin
 - `POST /api/chat`
 
 ## Research principles
+
 Do not invent sources or cultural facts. Distinguish documented evidence, oral tradition, scholarly interpretation, contested claims, and uncertainty. Do not conflate Khasi, Pnar/Jaintia, War, Bhoi, or other communities and dialects. Respect source licensing, consent, privacy, and access restrictions.
