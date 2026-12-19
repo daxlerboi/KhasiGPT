@@ -3,8 +3,6 @@ from __future__ import annotations
 import os
 import re
 import sqlite3
-import subprocess
-import sys
 from pathlib import Path
 from typing import Literal
 
@@ -62,36 +60,16 @@ def ensure_knowledge_index() -> None:
     """Build the local FTS index on first use (including Vercel cold starts)."""
     if DB_PATH.exists():
         return
-    # Vercel may place traced files beside the function rather than at the
-    # repository root. Search the known project roots instead of assuming one.
-    candidate_roots = [ROOT, APP_DIR, APP_DIR.parent, *APP_DIR.parents]
-    indexer = next(
-        (root / "scripts" / "ingest.py" for root in candidate_roots
-         if (root / "scripts" / "ingest.py").is_file()),
-        None,
-    )
-    if indexer is None:
-        raise HTTPException(
-            status_code=503,
-            detail="Knowledge index is missing and scripts/ingest.py was not packaged with the deployment.",
-        )
-    env = os.environ.copy()
-    env["KHASIGPT_DB"] = str(DB_PATH)
+    # Import the indexer from the same directory as this function. This is
+    # statically discoverable by Vercel's Python bundler and avoids subprocess
+    # paths that can disappear from a serverless function bundle.
     try:
-        result = subprocess.run(
-            [sys.executable, str(indexer)],
-            cwd=indexer.parent.parent,
-            env=env,
-            capture_output=True,
-            text=True,
-            timeout=90,
-            check=False,
-        )
-    except (OSError, subprocess.TimeoutExpired) as exc:
-        raise HTTPException(status_code=503, detail=f"Could not build the Khasi knowledge index: {exc}")
-    if result.returncode != 0 or not DB_PATH.exists():
-        detail = (result.stderr or result.stdout or "Unknown ingestion error")[-1500:]
-        raise HTTPException(status_code=503, detail=f"Khasi knowledge indexing failed: {detail}")
+        from .ingest import build_index
+        indexed_count = build_index(DB_PATH)
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Could not build Khasi knowledge index: {exc}")
+    if indexed_count == 0 or not DB_PATH.exists():
+        raise HTTPException(status_code=503, detail="Khasi knowledge index was built but contains no documents.")
 
 
 def search_knowledge(query: str, limit: int = 5) -> list[dict]:
