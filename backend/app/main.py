@@ -62,15 +62,25 @@ def ensure_knowledge_index() -> None:
     """Build the local FTS index on first use (including Vercel cold starts)."""
     if DB_PATH.exists():
         return
-    indexer = ROOT / "scripts" / "ingest.py"
-    if not indexer.is_file():
-        raise HTTPException(status_code=503, detail="Knowledge index is missing and the ingestion script is unavailable.")
+    # Vercel may place traced files beside the function rather than at the
+    # repository root. Search the known project roots instead of assuming one.
+    candidate_roots = [ROOT, APP_DIR, APP_DIR.parent, *APP_DIR.parents]
+    indexer = next(
+        (root / "scripts" / "ingest.py" for root in candidate_roots
+         if (root / "scripts" / "ingest.py").is_file()),
+        None,
+    )
+    if indexer is None:
+        raise HTTPException(
+            status_code=503,
+            detail="Knowledge index is missing and scripts/ingest.py was not packaged with the deployment.",
+        )
     env = os.environ.copy()
     env["KHASIGPT_DB"] = str(DB_PATH)
     try:
         result = subprocess.run(
             [sys.executable, str(indexer)],
-            cwd=ROOT,
+            cwd=indexer.parent.parent,
             env=env,
             capture_output=True,
             text=True,
