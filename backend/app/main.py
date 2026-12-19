@@ -157,7 +157,9 @@ async def home():
 @app.get("/api/health")
 async def health():
     from .repo_sync import status as language_repo_status
+    from .github_mcp import github_mcp_configured
     return {"status": "ok", "nvidia_configured": bool(os.getenv("NVIDIA_API_KEY")),
+            "github_mcp_configured": github_mcp_configured(),
             "default_model": DEFAULT_MODEL, "indexed_database_exists": DB_PATH.exists(),
             "language_repository": language_repo_status()}
 
@@ -276,15 +278,35 @@ WEB RESEARCH RULES:
     messages = [{"role": "system", "content": system_prompt}]
     messages.extend({"role": item.role, "content": item.content} for item in payload.history[-12:])
     messages.append({"role": "user", "content": payload.message})
-    body = {"model": payload.model, "messages": messages, "temperature": float(os.getenv("TEMPERATURE", "0.3")),
-            "top_p": 0.9, "max_tokens": int(os.getenv("MAX_OUTPUT_TOKENS", "1800")), "stream": False}
+    temperature = float(os.getenv("TEMPERATURE", "0.3"))
+    max_tokens = int(os.getenv("MAX_OUTPUT_TOKENS", "1800"))
+    github_mcp_used = False
+    github_intent = bool(re.search(
+        r"\\b(github|repository|repo|commit|pull request|pr|issue|workflow|actions|branch|codebase|source file)\\b",
+        payload.message, flags=re.IGNORECASE,
+    ))
     try:
-        async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=20.0)) as client:
-            response = await client.post(f"{NVIDIA_BASE_URL}/chat/completions",
-                headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                json=body)
-        response.raise_for_status()
-        answer = response.json()["choices"][0]["message"]["content"]
+        answer = None
+        if github_intent:
+            from .github_mcp import complete_with_github_mcp, github_mcp_configured
+            if github_mcp_configured():
+                try:
+                    answer, github_mcp_used = await complete_with_github_mcp(
+                        messages=messages, model=payload.model, nvidia_base_url=NVIDIA_BASE_URL,
+                        nvidia_api_key=api_key, temperature=temperature, max_tokens=max_tokens,
+                    )
+                except Exception as mcp_exc:
+                    print(f"GitHub MCP unavailable; falling back to normal model response: {mcp_exc}")
+
+        if answer is None:
+            body = {"model": payload.model, "messages": messages, "temperature": temperature,
+                    "top_p": 0.9, "max_tokens": max_tokens, "stream": False}
+            async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=20.0)) as client:
+                response = await client.post(f"{NVIDIA_BASE_URL}/chat/completions",
+                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                    json=body)
+            response.raise_for_status()
+            answer = response.json()["choices"][0]["message"]["content"]
     except httpx.HTTPStatusError as exc:
         raise HTTPException(status_code=502, detail=f"NVIDIA API error ({exc.response.status_code}): {exc.response.text[:1000]}")
     except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
@@ -294,4 +316,4 @@ WEB RESEARCH RULES:
     citations.extend({"id": i, "title": item["title"], "url": item["url"], "type": "web"} for i, item in enumerate(web_results, 1))
     return {"answer": answer, "model": payload.model, "language": effective_language,
             "retrieval": "sqlite-fts5+live-web" if detected_khasi else ("sqlite-fts5" if retrieved else "no-matches"),
-            "web_search_performed": detected_khasi, "citations": citations}
+            "web_search_performed": detected_khasi, "github_mcp_used": github_mcp_used, "citations": citations}
