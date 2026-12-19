@@ -129,8 +129,18 @@ async def health():
 
 @app.get("/api/sync-status")
 async def sync_status():
+    # A status visit also triggers the normal due-check so the dashboard can
+    # report the result of a real repository sync, not just empty process state.
+    ensure_knowledge_index()
     from .repo_sync import status as language_repo_status
-    return language_repo_status()
+    result = language_repo_status()
+    try:
+        with open_db() as conn:
+            result["indexed_documents"] = conn.execute("SELECT COUNT(*) FROM documents").fetchone()[0]
+    except sqlite3.Error:
+        result["indexed_documents"] = 0
+    result["database_exists"] = DB_PATH.exists()
+    return result
 
 
 @app.get("/api/models")
