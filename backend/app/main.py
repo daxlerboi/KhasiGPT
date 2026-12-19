@@ -3,6 +3,8 @@ from __future__ import annotations
 import os
 import re
 import sqlite3
+import subprocess
+import sys
 from pathlib import Path
 from typing import Literal
 
@@ -22,7 +24,8 @@ load_dotenv(ROOT / ".env")
 WEB_DIR = ROOT / "web"
 if not WEB_DIR.is_dir():
     WEB_DIR = APP_DIR / "web"
-DB_PATH = Path(os.getenv("KHASIGPT_DB", "data/khasi_gpt.db"))
+DEFAULT_DB_PATH = "/tmp/khasi_gpt.db" if os.getenv("VERCEL") == "1" else "data/khasi_gpt.db"
+DB_PATH = Path(os.getenv("KHASIGPT_DB", DEFAULT_DB_PATH))
 if not DB_PATH.is_absolute():
     DB_PATH = ROOT / DB_PATH
 
@@ -55,9 +58,34 @@ def open_db():
     return conn
 
 
+def ensure_knowledge_index() -> None:
+    """Build the local FTS index on first use (including Vercel cold starts)."""
+    if DB_PATH.exists():
+        return
+    indexer = ROOT / "scripts" / "ingest.py"
+    if not indexer.is_file():
+        raise HTTPException(status_code=503, detail="Knowledge index is missing and the ingestion script is unavailable.")
+    env = os.environ.copy()
+    env["KHASIGPT_DB"] = str(DB_PATH)
+    try:
+        result = subprocess.run(
+            [sys.executable, str(indexer)],
+            cwd=ROOT,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=90,
+            check=False,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise HTTPException(status_code=503, detail=f"Could not build the Khasi knowledge index: {exc}")
+    if result.returncode != 0 or not DB_PATH.exists():
+        detail = (result.stderr or result.stdout or "Unknown ingestion error")[-1500:]
+        raise HTTPException(status_code=503, detail=f"Khasi knowledge indexing failed: {detail}")
+
+
 def search_knowledge(query: str, limit: int = 5) -> list[dict]:
-    if not DB_PATH.exists():
-        return []
+    ensure_knowledge_index()
     words = re.findall(r"[\wÀ-ÿ]+", query, flags=re.UNICODE)
     words = [w for w in words if len(w) > 1][:12]
     if not words:
@@ -113,8 +141,7 @@ async def models():
 
 @app.get("/api/sources")
 async def sources():
-    if not DB_PATH.exists():
-        return {"count": 0, "sources": []}
+    ensure_knowledge_index()
     with open_db() as conn:
         rows = conn.execute("SELECT path, title, length(content) AS characters FROM documents ORDER BY path").fetchall()
     return {"count": len(rows), "sources": [dict(row) for row in rows]}
@@ -131,6 +158,13 @@ async def chat(payload: ChatRequest):
     retrieved = search_knowledge(payload.message)
     system_prompt = f"""You are KhasiGPT, a careful Khasi-language assistant. Help with natural Khasi conversation, English ↔ Khasi translation, vocabulary, grammar explanations, and sourced cultural or historical questions.
 
+KHASI LANGUAGE QUALITY:
+- For translation, preserve meaning, tense, intent, politeness and context; do not translate word-for-word when that would sound unnatural.
+- Prefer reviewed conversational Khasi examples for everyday requests and formal written examples for academic/formal requests.
+- Do not invent Khasi words, grammar rules, idioms or example sentences and present them as verified.
+- If retrieved material contains no suitable Khasi examples, make a cautious best effort and say that the phrasing should be checked by a fluent Khasi speaker.
+- Preserve spelling and punctuation from source material. Do not silently merge Khasi with Pnar/Jaintia, War, Bhoi or other varieties.
+
 LANGUAGE:
 {language_instruction(payload.language)}
 
@@ -139,7 +173,7 @@ EVIDENCE RULES:
 - Use supplied research context for claims about Khasi history and culture.
 - Never invent citations, quotations, page numbers, or source details.
 - Cite supporting material inline as [Source 1], [Source 2], etc.
-- If evidence is missing, incomplete, disputed, or unclear, say so. Distinguish a source catalogue entry from actual dictionary entries or attested Khasi sentences.
+- If evidence is missing, incomplete, disputed, or unclear, say so. A source catalogue entry is not itself a dictionary entry or an attested Khasi sentence. Distinguish a source catalogue entry from actual dictionary entries or attested Khasi sentences.
 - Do not conflate Khasi, Pnar/Jaintia, War, Bhoi, and other communities or dialects.
 - Distinguish documented evidence, oral tradition, scholarly interpretation, and uncertainty.
 
