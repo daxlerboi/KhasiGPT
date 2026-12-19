@@ -8,7 +8,6 @@ function addMessage(role,text,citations=[]){
  const body=document.createElement("div");body.className="message-body";
  const meta=document.createElement("div");meta.className="message-meta";meta.textContent=role==="user"?"YOU":"KHASIGPT";
  const content=document.createElement("div");content.className="message-text";content.textContent=text;body.append(meta,content);
- if(citations.length){const list=document.createElement("div");list.className="citations";citations.forEach(src=>{const chip=document.createElement("span");chip.className="citation";chip.textContent="["+src.id+"] "+src.title;chip.title=src.path;list.appendChild(chip);});body.appendChild(list);}
  wrap.appendChild(body);messages.appendChild(wrap);wrap.scrollIntoView({behavior:"smooth",block:"end"});
 }
 function typing(){const n=document.createElement("div");n.className="typing";n.id="typing";n.textContent="KhasiGPT is thinking";messages.appendChild(n);n.scrollIntoView({behavior:"smooth",block:"end"});}
