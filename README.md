@@ -1,3 +1,13 @@
+---
+title: KhasiGPT
+emoji: 🌿
+colorFrom: green
+colorTo: blue
+sdk: docker
+app_port: 7860
+short_description: A research-grounded Khasi and English knowledge assistant.
+---
+
 # KhasiGPT
 
 A research-grounded Khasi knowledge assistant. The goal is to accept Khasi and English questions, retrieve evidence from a curated knowledge base, and answer in the requested language with traceable sources.
@@ -25,6 +35,7 @@ scripts/ingest.py     Markdown indexer
 knowledge_base/       Add research Markdown here
 data/                 Local SQLite index (not committed)
 .env.example
+Dockerfile            Hugging Face Spaces deployment
 ```
 
 ## Run locally
@@ -33,7 +44,7 @@ Requires Python 3.10+ and an NVIDIA API key from https://build.nvidia.com/.
 
 ```bash
 python -m venv .venv
-# Windows: .venv\Scripts\activate
+# Windows: .venv\\Scripts\\activate
 # macOS/Linux: source .venv/bin/activate
 pip install -r backend/requirements.txt
 ```
@@ -46,6 +57,24 @@ uvicorn backend.app.main:app --reload
 ```
 
 Open http://127.0.0.1:8000.
+
+## Deploy on Hugging Face Spaces
+
+This repository is configured as a Docker Space. Create a new Space, select **Docker** as the SDK, and use this repository as its source (or push this repository to the Space's Git remote).
+
+In the Space settings, add the following runtime secret:
+
+- `NVIDIA_API_KEY`: your NVIDIA API key.
+
+Optional secrets/variables:
+
+- `KHASI_LANGUAGE_TOKEN`: only if the language repository requires authenticated read access.
+- `GITHUB_MCP_TOKEN`: only if the optional GitHub MCP integration is enabled.
+- `GITHUB_MCP_URL`: defaults to `https://api.githubcopilot.com/mcp/`.
+
+The container listens on port `7860`. The SQLite index and mirrored repository files are runtime-generated. Hugging Face container disk is ephemeral across restarts unless persistent storage is enabled. To retain the SQLite index, attach persistent storage and set the Space variable `KHASIGPT_DB=/data/khasi_gpt.db`. Do not add API keys to this repository or to frontend code.
+
+The Space will rebuild when you push changes. Check its build and runtime logs if startup fails.
 
 ## NVIDIA model configuration
 
