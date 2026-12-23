@@ -23,13 +23,34 @@ LANGUAGES = [
 ]
 
 
+def _text_from_gradio_content(content: object) -> str:
+    """Normalize Gradio 5 string content and Gradio 6 content blocks."""
+    if isinstance(content, str):
+        return content.strip()
+
+    if isinstance(content, list):
+        parts = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict):
+                text = block.get("text")
+                if isinstance(text, str):
+                    parts.append(text)
+        return "\n".join(part for part in parts if part.strip()).strip()
+
+    return ""
+
+
 async def respond(message: str, history: list[dict], model: str, language: str) -> str:
     """Pass Gradio chat turns through the existing KhasiGPT API logic."""
     previous = []
     for item in (history or [])[-20:]:
+        if not isinstance(item, dict):
+            continue
         role = item.get("role")
-        content = item.get("content")
-        if role in {"user", "assistant"} and isinstance(content, str) and content.strip():
+        content = _text_from_gradio_content(item.get("content"))
+        if role in {"user", "assistant"} and content:
             previous.append(ChatMessage(role=role, content=content))
 
     result = await backend_chat(
@@ -43,7 +64,7 @@ async def respond(message: str, history: list[dict], model: str, language: str) 
     return result["answer"]
 
 
-with gr.Blocks(theme=gr.themes.Soft(), title="KhasiGPT") as demo:
+with gr.Blocks(title="KhasiGPT") as demo:
     gr.Markdown(
         """
         # 🌿 KhasiGPT
@@ -60,8 +81,7 @@ with gr.Blocks(theme=gr.themes.Soft(), title="KhasiGPT") as demo:
     )
     gr.ChatInterface(
         fn=respond,
-        type="messages",
-        chatbot=gr.Chatbot(type="messages", height=520),
+        chatbot=gr.Chatbot(height=520),
         additional_inputs=[
             gr.Dropdown(
                 choices=AVAILABLE_MODELS,
@@ -94,4 +114,8 @@ with gr.Blocks(theme=gr.themes.Soft(), title="KhasiGPT") as demo:
 
 
 if __name__ == "__main__":
-    demo.queue().launch(server_name="0.0.0.0", server_port=7860)
+    demo.queue().launch(
+        server_name="0.0.0.0",
+        server_port=7860,
+        theme=gr.themes.Soft(),
+    )
