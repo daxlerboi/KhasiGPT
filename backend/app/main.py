@@ -116,7 +116,7 @@ async def available_models(force_refresh: bool = False) -> list[dict]:
 
     if api_key:
         try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=5.0)) as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(4.5, connect=2.0)) as client:
                 response = await client.get(
                     f"{NVIDIA_BASE_URL}/models",
                     headers={"Authorization": f"Bearer {api_key}"},
