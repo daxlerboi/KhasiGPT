@@ -28,12 +28,139 @@ if not DB_PATH.is_absolute():
     DB_PATH = ROOT / DB_PATH
 
 NVIDIA_BASE_URL = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1").rstrip("/")
-DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "nvidia/nemotron-3-ultra-550b-a55b")
-AVAILABLE_MODELS = [x.strip() for x in os.getenv("AVAILABLE_MODELS", DEFAULT_MODEL).split(",") if x.strip()]
-if DEFAULT_MODEL not in AVAILABLE_MODELS:
-    AVAILABLE_MODELS.insert(0, DEFAULT_MODEL)
+DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
 
-app = FastAPI(title="KhasiGPT API", version="0.1.0")
+# NVIDIA's hosted API catalogue includes models from multiple model providers.
+# Keep a curated fallback so the selector remains useful if /v1/models is unavailable.
+MODEL_CATALOG = [
+    ("deepseek-ai", "deepseek-ai/deepseek-v4-flash"),
+    ("deepseek-ai", "deepseek-ai/deepseek-v4-flash-0731"),
+    ("deepseek-ai", "deepseek-ai/deepseek-v4-pro"),
+    ("Google", "google/codegemma-7b"),
+    ("Google", "google/gemma-7b"),
+    ("Meta", "meta/llama2-70b"),
+    ("Meta", "meta/llama-3.1-8b-instruct"),
+    ("Meta", "meta/llama-3.1-70b-instruct"),
+    ("Meta", "meta/llama-3.2-1b-instruct"),
+    ("Meta", "meta/llama-3.2-3b-instruct"),
+    ("Meta", "meta/llama-3.3-70b-instruct"),
+    ("Microsoft", "microsoft/phi-4-mini-instruct"),
+    ("Microsoft", "microsoft/phi-4-mini-flash-reasoning"),
+    ("MiniMax", "minimaxai/minimax-m2.5"),
+    ("MiniMax", "minimaxai/minimax-m2.7"),
+    ("Mistral", "mistralai/mistral-nemotron"),
+    ("Mistral", "mistralai/mixtral-8x7b-instruct"),
+    ("Mistral", "mistralai/mixtral-8x22b-instruct"),
+    ("Moonshot", "moonshotai/kimi-k2-instruct"),
+    ("Moonshot", "moonshotai/kimi-k2-thinking"),
+    ("Moonshot", "moonshotai/kimi-k3"),
+    ("NVIDIA", "nvidia/llama-3.1-nemoguard-8b-content-safety"),
+    ("NVIDIA", "nvidia/llama-3.1-nemoguard-8b-topic-control"),
+    ("NVIDIA", "nvidia/llama-3.1-nemotron-safety-guard-8b-v3"),
+    ("NVIDIA", "nvidia/llama-3.3-nemotron-super-49b-v1"),
+    ("NVIDIA", "nvidia/llama-3.3-nemotron-super-49b-v1.5"),
+    ("NVIDIA", "nvidia/llama-3.1-nemotron-ultra-253b-v1"),
+    ("NVIDIA", "nvidia/nemotron-3-ultra-550b-a55b"),
+    ("NVIDIA", "nvidia/nemotron-3.5-lightning-30b-a3b"),
+    ("NVIDIA", "nvidia/nemotron-3.5-bolt-e4b"),
+    ("NVIDIA", "nvidia/nemotron-3-nano-30b-a3b"),
+    ("NVIDIA", "nvidia/nemotron-3-super-120b-a12b"),
+    ("NVIDIA", "nvidia/nemotron-content-safety-reasoning-4b"),
+    ("NVIDIA", "nvidia/nvidia-nemotron-nano-9b-v2"),
+    ("NVIDIA", "nvidia/riva-translate-4b-instruct-v2"),
+    ("NVIDIA", "nvidia/usdcode"),
+    ("OpenAI", "openai/gpt-oss-20b"),
+    ("OpenAI", "openai/gpt-oss-120b"),
+    ("Poolside", "poolside/laguna-xs-2-1"),
+    ("Qwen", "qwen/qwen2.5-coder-32b-instruct"),
+    ("Qwen", "qwen/qwen3-next-80b-a3b-instruct"),
+    ("Qwen", "qwen/qwen3-next-80b-a3b-thinking"),
+    ("Qwen", "qwen/qwq-32b"),
+    ("Upstage", "upstage/solar-10.7b-instruct"),
+    ("Z.ai", "z-ai/glm4.7"),
+    ("Z.ai", "z-ai/glm5.1"),
+    ("Z.ai", "z-ai/glm-5.2"),
+    ("Z.ai", "z-ai/glm-5.3"),
+    ("Z.ai", "z-ai/glm-5.3-flash"),
+]
+_MODEL_CACHE: list[dict] | None = None
+_MODEL_CACHE_AT = 0.0
+
+
+def _fallback_models() -> list[dict]:
+    return [
+        {"id": model_id, "provider": provider,
+         "label": model_id.split("/", 1)[-1]}
+        for provider, model_id in MODEL_CATALOG
+    ]
+
+
+async def available_models(force_refresh: bool = False) -> list[dict]:
+    """Discover account-visible NVIDIA models, with a documented catalogue fallback."""
+    global _MODEL_CACHE, _MODEL_CACHE_AT
+    import time
+
+    if _MODEL_CACHE is not None and not force_refresh and time.time() - _MODEL_CACHE_AT < 900:
+        return _MODEL_CACHE
+
+    models = _fallback_models()
+    api_key = os.getenv("NVIDIA_API_KEY", "").strip()
+    if api_key:
+        try:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=5.0)) as client:
+                response = await client.get(
+                    f"{NVIDIA_BASE_URL}/models",
+                    headers={"Authorization": f"Bearer {api_key}"},
+                )
+            response.raise_for_status()
+            payload = response.json()
+            remote_items = payload.get("data", []) if isinstance(payload, dict) else []
+            if isinstance(remote_items, list) and remote_items:
+                discovered = []
+                for item in remote_items:
+                    model_id = item.get("id") if isinstance(item, dict) else None
+                    if isinstance(model_id, str) and "/" in model_id:
+                        provider, short_name = model_id.split("/", 1)
+                        discovered.append({
+                            "id": model_id,
+                            "provider": provider,
+                            "label": short_name,
+                        })
+                if discovered:
+                    models = discovered
+        except Exception as exc:
+            print(f"NVIDIA model discovery unavailable; using catalogue fallback: {exc}")
+
+    # An explicit AVAILABLE_MODELS setting is an optional administrator allowlist.
+    configured = [x.strip() for x in os.getenv("AVAILABLE_MODELS", "").split(",") if x.strip()]
+    if configured:
+        known = {item["id"]: item for item in models}
+        models = [
+            known.get(model_id, {
+                "id": model_id,
+                "provider": model_id.split("/", 1)[0] if "/" in model_id else "Other",
+                "label": model_id.split("/", 1)[-1],
+            })
+            for model_id in configured
+        ]
+
+    # Preserve order while removing duplicate IDs.
+    seen = set()
+    models = [item for item in models if not (item["id"] in seen or seen.add(item["id"]))]
+    _MODEL_CACHE = models or _fallback_models()
+    _MODEL_CACHE_AT = time.time()
+    return _MODEL_CACHE
+
+
+def resolved_default_model(models: list[dict]) -> str:
+    ids = {item["id"] for item in models}
+    if DEFAULT_MODEL in ids:
+        return DEFAULT_MODEL
+    preferred = "nvidia/nemotron-3.5-lightning-30b-a3b"
+    return preferred if preferred in ids else models[0]["id"]
+
+
+app = FastAPI(title="KhasiGPT API", version="0.2.0")
 app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
 
 
@@ -182,7 +309,10 @@ async def sync_status():
 
 @app.get("/api/models")
 async def models():
-    return {"default": DEFAULT_MODEL, "models": [{"id": m, "label": m.split("/")[-1]} for m in AVAILABLE_MODELS]}
+    catalogue = await available_models()
+    return {"default": resolved_default_model(catalogue), "models": catalogue,
+            "source": "account" if os.getenv("NVIDIA_API_KEY", "").strip() else "catalogue",
+            "count": len(catalogue)}
 
 
 @app.get("/api/sources")
@@ -201,7 +331,9 @@ async def chat(payload: ChatRequest):
     # Browsers can retain an old model selection after a deployment changes
     # the server allowlist. Recover with the configured default instead of
     # failing the user's chat request.
-    selected_model = payload.model if payload.model in AVAILABLE_MODELS else DEFAULT_MODEL
+    model_catalogue = await available_models()
+    allowed_models = {item["id"] for item in model_catalogue}
+    selected_model = payload.model if payload.model in allowed_models else resolved_default_model(model_catalogue)
 
     detected_khasi = payload.language == "khasi" or (
         payload.language == "auto" and is_likely_khasi(payload.message)
