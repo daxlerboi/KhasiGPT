@@ -132,3 +132,39 @@ Before Phase 1 changes runtime code, record current outcomes for:
 9. Gradio: confirm the Space entry point still imports and runs independently from the Vercel frontend.
 
 These are planned checks, not claimed test results. Record actual status, response time, and relevant deployment commit when executed.
+
+
+## Live production smoke-check results — 2026-12-24
+
+Checks were run against `https://khasi-gpt.vercel.app` after the two Phase 0 documentation commits reached a READY production deployment (deployment commit `abd0e1124edbb8b8376ed5b67682736cc0f6e902`).
+
+| Check | Observed result | Notes |
+|---|---|---|
+| `GET /` | HTTP 200 | Returns the KhasiGPT HTML shell. |
+| `GET /api/health` | HTTP 200 | `nvidia_configured=true`; `indexed_database_exists=false`; language repository configured, but no sync commit/files reported in this instance. |
+| `GET /api/models` | HTTP 200 | 33 models; source `account`; default `nvidia/nemotron-3.5-lightning-30b-a3b`; no discovery error. |
+| `GET /api/sources` | HTTP 200 | 50 indexed source metadata rows returned. |
+| `GET /api/chat` | HTTP 405 | Expected for a POST-only endpoint; this does not test chat completion. |
+
+### Important frontend deployment mismatch to investigate
+
+- The live `GET /` response contains the older sidebar markup (including “History — SOON”) and does not contain `#history-toggle`, `#clear-history`, `#history-list`, or `#history-content`.
+- The live `/static/app.js` response contains the newer browser-history implementation and unconditionally calls `$("#history-toggle").addEventListener(...)` and `$("#clear-history").addEventListener(...)` before its final `loadConfig()` call.
+- Current `main:web/index.html` does contain those controls, while `main:backend/app/web/index.html` contains the older markup. Current `main:web/app.js` contains the newer browser-history implementation; `main:backend/app/web/app.js` is an older implementation.
+- If the live HTML and live JavaScript are served together as observed, the first missing-element listener registration throws a TypeError and prevents the final initialization call, which is consistent with the stuck model selector. Confirm the browser console/runtime pairing before changing deployment paths or deleting either frontend copy.
+- This is a production issue candidate, not yet a verified fix. No runtime files were changed during this check.
+
+### Database health interpretation
+
+The health response reported no database in the particular serverless instance that handled that request, while the sources request returned 50 records from another request. Because the inspected Vercel configuration stores the DB under `/tmp`, per-instance differences are plausible. Treat this as evidence of ephemeral, instance-local state—not as proof that the sources response is incorrect. A controlled cold-instance/repeated-request test is still required.
+
+### Still not tested
+
+- `POST /api/chat` with English, Khasi, and bilingual payloads.
+- Browser console errors, actual model selector initialization, and saved-chat CRUD/reload.
+- Mobile sidebar interaction.
+- Gradio Space entry point.
+- Vercel project root directory/build settings and which Vercel config is active.
+- Cold-start/due-sync timing and last-known-good index behaviour.
+
+These observations do not complete Phase 0. Do not start runtime refactoring until the unresolved deployment/frontend mismatch and baseline tests have been addressed or explicitly accepted as known risks.
