@@ -6,6 +6,7 @@ this file provides the free Hugging Face Gradio Space interface.
 from __future__ import annotations
 
 import gradio as gr
+import spaces
 
 from backend.app.main import (
     AVAILABLE_MODELS,
@@ -110,6 +111,19 @@ with gr.Blocks(title="KhasiGPT") as demo:
     )
     gr.Markdown(
         "Built by **daxler boi** · Research-grounded Khasi language project"
+    )
+
+    # ZeroGPU requires at least one registered @spaces.GPU event handler.
+    # KhasiGPT uses external NVIDIA inference, so this hidden no-op never
+    # requests a GPU during normal chat usage.
+    @spaces.GPU(duration=1)
+    def _zerogpu_startup_compatibility() -> None:
+        return None
+
+    gr.Button(visible=False).click(
+        fn=_zerogpu_startup_compatibility,
+        inputs=[],
+        outputs=[],
     )
 
 
