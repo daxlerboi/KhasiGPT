@@ -36,55 +36,61 @@ MODEL_CATALOG = [
     ("deepseek-ai", "deepseek-ai/deepseek-v4-flash"),
     ("deepseek-ai", "deepseek-ai/deepseek-v4-flash-0731"),
     ("deepseek-ai", "deepseek-ai/deepseek-v4-pro"),
-    ("Google", "google/codegemma-7b"),
-    ("Google", "google/gemma-7b"),
-    ("Meta", "meta/llama2-70b"),
-    ("Meta", "meta/llama-3.1-8b-instruct"),
-    ("Meta", "meta/llama-3.1-70b-instruct"),
-    ("Meta", "meta/llama-3.2-1b-instruct"),
-    ("Meta", "meta/llama-3.2-3b-instruct"),
-    ("Meta", "meta/llama-3.3-70b-instruct"),
-    ("Microsoft", "microsoft/phi-4-mini-instruct"),
-    ("Microsoft", "microsoft/phi-4-mini-flash-reasoning"),
-    ("MiniMax", "minimaxai/minimax-m2.5"),
-    ("MiniMax", "minimaxai/minimax-m2.7"),
-    ("Mistral", "mistralai/mistral-nemotron"),
-    ("Mistral", "mistralai/mixtral-8x7b-instruct"),
-    ("Mistral", "mistralai/mixtral-8x22b-instruct"),
-    ("Moonshot", "moonshotai/kimi-k2-instruct"),
-    ("Moonshot", "moonshotai/kimi-k2-thinking"),
-    ("Moonshot", "moonshotai/kimi-k3"),
-    ("NVIDIA", "nvidia/llama-3.1-nemoguard-8b-content-safety"),
-    ("NVIDIA", "nvidia/llama-3.1-nemoguard-8b-topic-control"),
-    ("NVIDIA", "nvidia/llama-3.1-nemotron-safety-guard-8b-v3"),
-    ("NVIDIA", "nvidia/llama-3.3-nemotron-super-49b-v1"),
-    ("NVIDIA", "nvidia/llama-3.3-nemotron-super-49b-v1.5"),
-    ("NVIDIA", "nvidia/llama-3.1-nemotron-ultra-253b-v1"),
-    ("NVIDIA", "nvidia/nemotron-3-ultra-550b-a55b"),
-    ("NVIDIA", "nvidia/nemotron-3.5-lightning-30b-a3b"),
-    ("NVIDIA", "nvidia/nemotron-3.5-bolt-e4b"),
-    ("NVIDIA", "nvidia/nemotron-3-nano-30b-a3b"),
-    ("NVIDIA", "nvidia/nemotron-3-super-120b-a12b"),
-    ("NVIDIA", "nvidia/nemotron-content-safety-reasoning-4b"),
-    ("NVIDIA", "nvidia/nvidia-nemotron-nano-9b-v2"),
-    ("NVIDIA", "nvidia/riva-translate-4b-instruct-v2"),
-    ("NVIDIA", "nvidia/usdcode"),
-    ("OpenAI", "openai/gpt-oss-20b"),
-    ("OpenAI", "openai/gpt-oss-120b"),
-    ("Poolside", "poolside/laguna-xs-2-1"),
-    ("Qwen", "qwen/qwen2.5-coder-32b-instruct"),
-    ("Qwen", "qwen/qwen3-next-80b-a3b-instruct"),
-    ("Qwen", "qwen/qwen3-next-80b-a3b-thinking"),
-    ("Qwen", "qwen/qwq-32b"),
-    ("Upstage", "upstage/solar-10.7b-instruct"),
-    ("Z.ai", "z-ai/glm4.7"),
-    ("Z.ai", "z-ai/glm5.1"),
-    ("Z.ai", "z-ai/glm-5.2"),
-    ("Z.ai", "z-ai/glm-5.3"),
-    ("Z.ai", "z-ai/glm-5.3-flash"),
+    ("google", "google/codegemma-7b"),
+    ("google", "google/gemma-7b"),
+    ("meta", "meta/llama2-70b"),
+    ("meta", "meta/llama-3.1-8b-instruct"),
+    ("meta", "meta/llama-3.1-70b-instruct"),
+    ("meta", "meta/llama-3.2-1b-instruct"),
+    ("meta", "meta/llama-3.2-3b-instruct"),
+    ("meta", "meta/llama-3.3-70b-instruct"),
+    ("microsoft", "microsoft/phi-4-mini-instruct"),
+    ("microsoft", "microsoft/phi-4-mini-flash-reasoning"),
+    ("minimaxai", "minimaxai/minimax-m2.5"),
+    ("minimaxai", "minimaxai/minimax-m2.7"),
+    ("mistralai", "mistralai/mistral-nemotron"),
+    ("mistralai", "mistralai/mixtral-8x7b-instruct"),
+    ("mistralai", "mistralai/mixtral-8x22b-instruct"),
+    ("moonshotai", "moonshotai/kimi-k2-instruct"),
+    ("moonshotai", "moonshotai/kimi-k2-thinking"),
+    ("moonshotai", "moonshotai/kimi-k3"),
+    ("nvidia", "nvidia/llama-3.1-nemoguard-8b-content-safety"),
+    ("nvidia", "nvidia/llama-3.1-nemoguard-8b-topic-control"),
+    ("nvidia", "nvidia/llama-3.1-nemotron-safety-guard-8b-v3"),
+    ("nvidia", "nvidia/llama-3.3-nemotron-super-49b-v1"),
+    ("nvidia", "nvidia/llama-3.3-nemotron-super-49b-v1.5"),
+    ("nvidia", "nvidia/llama-3.1-nemotron-ultra-253b-v1"),
+    ("nvidia", "nvidia/nemotron-3-ultra-550b-a55b"),
+    ("nvidia", "nvidia/nemotron-3.5-lightning-30b-a3b"),
+    ("nvidia", "nvidia/nemotron-3.5-bolt-e4b"),
+    ("nvidia", "nvidia/nemotron-3-nano-30b-a3b"),
+    ("nvidia", "nvidia/nemotron-3-super-120b-a12b"),
+    ("nvidia", "nvidia/nemotron-content-safety-reasoning-4b"),
+    ("nvidia", "nvidia/nvidia-nemotron-nano-9b-v2"),
+    ("nvidia", "nvidia/riva-translate-4b-instruct-v2"),
+    ("nvidia", "nvidia/usdcode"),
+    ("openai", "openai/gpt-oss-20b"),
+    ("openai", "openai/gpt-oss-120b"),
+    ("poolside", "poolside/laguna-xs-2-1"),
+    ("qwen", "qwen/qwen2.5-coder-32b-instruct"),
+    ("qwen", "qwen/qwen3-next-80b-a3b-instruct"),
+    ("qwen", "qwen/qwen3-next-80b-a3b-thinking"),
+    ("qwen", "qwen/qwq-32b"),
+    ("sarvamai", "sarvamai/sarvam-m"),
+    ("stepfun-ai", "stepfun-ai/step-3.5-flash"),
+    ("stockmark", "stockmark/stockmark-2-100b-instruct"),
+    ("thinking-machines", "thinking-machines/inkling"),
+    ("upstage", "upstage/solar-10.7b-instruct"),
+    ("z-ai", "z-ai/glm4.7"),
+    ("z-ai", "z-ai/glm5.1"),
+    ("z-ai", "z-ai/glm-5.2"),
+    ("z-ai", "z-ai/glm-5.3"),
+    ("z-ai", "z-ai/glm-5.3-flash"),
 ]
 _MODEL_CACHE: list[dict] | None = None
 _MODEL_CACHE_AT = 0.0
+_MODEL_CACHE_SOURCE = "catalogue"
+_MODEL_DISCOVERY_ERROR: str | None = None
 
 
 def _fallback_models() -> list[dict]:
@@ -96,42 +102,55 @@ def _fallback_models() -> list[dict]:
 
 
 async def available_models(force_refresh: bool = False) -> list[dict]:
-    """Discover account-visible NVIDIA models, with a documented catalogue fallback."""
-    global _MODEL_CACHE, _MODEL_CACHE_AT
+    """Discover NVIDIA-hosted chat models; use the documented catalogue only as a fallback."""
+    global _MODEL_CACHE, _MODEL_CACHE_AT, _MODEL_CACHE_SOURCE, _MODEL_DISCOVERY_ERROR
     import time
 
-    if _MODEL_CACHE is not None and not force_refresh and time.time() - _MODEL_CACHE_AT < 900:
+    if _MODEL_CACHE is not None and not force_refresh and time.time() - _MODEL_CACHE_AT < 300:
         return _MODEL_CACHE
 
-    models = _fallback_models()
     api_key = os.getenv("NVIDIA_API_KEY", "").strip()
+    models: list[dict] = []
+    _MODEL_DISCOVERY_ERROR = None
+    _MODEL_CACHE_SOURCE = "catalogue"
+
     if api_key:
         try:
-            async with httpx.AsyncClient(timeout=httpx.Timeout(12.0, connect=5.0)) as client:
+            async with httpx.AsyncClient(timeout=httpx.Timeout(15.0, connect=5.0)) as client:
                 response = await client.get(
                     f"{NVIDIA_BASE_URL}/models",
                     headers={"Authorization": f"Bearer {api_key}"},
                 )
             response.raise_for_status()
             payload = response.json()
-            remote_items = payload.get("data", []) if isinstance(payload, dict) else []
-            if isinstance(remote_items, list) and remote_items:
-                discovered = []
+            remote_items = payload.get("data", []) if isinstance(payload, dict) else payload
+            if isinstance(remote_items, list):
                 for item in remote_items:
-                    model_id = item.get("id") if isinstance(item, dict) else None
-                    if isinstance(model_id, str) and "/" in model_id:
-                        provider, short_name = model_id.split("/", 1)
-                        discovered.append({
-                            "id": model_id,
-                            "provider": provider,
-                            "label": short_name,
-                        })
-                if discovered:
-                    models = discovered
+                    if not isinstance(item, dict):
+                        continue
+                    model_id = item.get("id") or item.get("name")
+                    if not isinstance(model_id, str) or not model_id.strip():
+                        continue
+                    model_id = model_id.strip()
+                    provider = model_id.split("/", 1)[0] if "/" in model_id else (
+                        item.get("owned_by") or item.get("provider") or "Other"
+                    )
+                    models.append({
+                        "id": model_id,
+                        "provider": str(provider),
+                        "label": model_id.split("/", 1)[-1],
+                    })
+            if models:
+                _MODEL_CACHE_SOURCE = "account"
+            else:
+                _MODEL_DISCOVERY_ERROR = "NVIDIA returned no model IDs from /v1/models."
         except Exception as exc:
-            print(f"NVIDIA model discovery unavailable; using catalogue fallback: {exc}")
+            _MODEL_DISCOVERY_ERROR = f"NVIDIA model discovery failed: {str(exc)[:400]}"
 
-    # An explicit AVAILABLE_MODELS setting is an optional administrator allowlist.
+    if not models:
+        models = _fallback_models()
+
+    # Optional administrator allowlist. Empty means use every discovered/catalogue model.
     configured = [x.strip() for x in os.getenv("AVAILABLE_MODELS", "").split(",") if x.strip()]
     if configured:
         known = {item["id"]: item for item in models}
@@ -143,11 +162,11 @@ async def available_models(force_refresh: bool = False) -> list[dict]:
             })
             for model_id in configured
         ]
+        _MODEL_CACHE_SOURCE = "allowlist"
 
-    # Preserve order while removing duplicate IDs.
     seen = set()
     models = [item for item in models if not (item["id"] in seen or seen.add(item["id"]))]
-    _MODEL_CACHE = models or _fallback_models()
+    _MODEL_CACHE = models
     _MODEL_CACHE_AT = time.time()
     return _MODEL_CACHE
 
@@ -157,8 +176,12 @@ def resolved_default_model(models: list[dict]) -> str:
     if DEFAULT_MODEL in ids:
         return DEFAULT_MODEL
     preferred = "nvidia/nemotron-3.5-lightning-30b-a3b"
-    return preferred if preferred in ids else models[0]["id"]
-
+    if preferred in ids:
+        return preferred
+    for candidate in ("openai/gpt-oss-20b", "meta/llama-3.3-70b-instruct"):
+        if candidate in ids:
+            return candidate
+    return models[0]["id"] if models else DEFAULT_MODEL
 
 app = FastAPI(title="KhasiGPT API", version="0.2.0")
 app.mount("/static", StaticFiles(directory=WEB_DIR), name="static")
@@ -311,7 +334,7 @@ async def sync_status():
 async def models():
     catalogue = await available_models()
     return {"default": resolved_default_model(catalogue), "models": catalogue,
-            "source": "account" if os.getenv("NVIDIA_API_KEY", "").strip() else "catalogue",
+            "source": _MODEL_CACHE_SOURCE, "discovery_error": _MODEL_DISCOVERY_ERROR,
             "count": len(catalogue)}
 
 
@@ -327,7 +350,7 @@ async def sources():
 async def chat(payload: ChatRequest):
     api_key = os.getenv("NVIDIA_API_KEY", "").strip()
     if not api_key:
-        raise HTTPException(status_code=503, detail="NVIDIA API key is not configured. Add NVIDIA_API_KEY to your .env file.")
+        raise HTTPException(status_code=503, detail="NVIDIA_API_KEY is not configured in the deployment environment.")
     # Browsers can retain an old model selection after a deployment changes
     # the server allowlist. Recover with the configured default instead of
     # failing the user's chat request.
@@ -433,15 +456,39 @@ WEB RESEARCH RULES:
                 except Exception as mcp_exc:
                     print(f"GitHub MCP unavailable; falling back to normal model response: {mcp_exc}")
 
+        used_model = selected_model
         if answer is None:
-            body = {"model": selected_model, "messages": messages, "temperature": temperature,
-                    "top_p": 0.9, "max_tokens": max_tokens, "stream": False}
-            async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=20.0)) as client:
-                response = await client.post(f"{NVIDIA_BASE_URL}/chat/completions",
-                    headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
-                    json=body)
-            response.raise_for_status()
-            answer = response.json()["choices"][0]["message"]["content"]
+            # Some NVIDIA model routes can become stale or unavailable for an account.
+            # Retry a small set of documented chat models only for model/function 404s.
+            retry_models = []
+            for candidate in (selected_model, resolved_default_model(model_catalogue),
+                              "openai/gpt-oss-20b", "meta/llama-3.3-70b-instruct"):
+                if candidate in allowed_models and candidate not in retry_models:
+                    retry_models.append(candidate)
+            last_error = None
+            for candidate in retry_models:
+                body = {"model": candidate, "messages": messages, "temperature": temperature,
+                        "top_p": 0.9, "max_tokens": max_tokens, "stream": False}
+                try:
+                    async with httpx.AsyncClient(timeout=httpx.Timeout(120.0, connect=20.0)) as client:
+                        response = await client.post(f"{NVIDIA_BASE_URL}/chat/completions",
+                            headers={"Authorization": f"Bearer {api_key}", "Content-Type": "application/json"},
+                            json=body)
+                    response.raise_for_status()
+                    answer = response.json()["choices"][0]["message"]["content"]
+                    used_model = candidate
+                    break
+                except httpx.HTTPStatusError as request_error:
+                    last_error = request_error
+                    error_text = request_error.response.text.lower()
+                    is_missing_route = request_error.response.status_code == 404 and (
+                        "function" in error_text or "not found" in error_text or "model" in error_text
+                    )
+                    if not is_missing_route or candidate == retry_models[-1]:
+                        raise
+                    print(f"NVIDIA model route unavailable for {candidate}; trying next supported model.")
+            if answer is None and last_error is not None:
+                raise last_error
     except httpx.HTTPStatusError as exc:
         raise HTTPException(status_code=502, detail=f"NVIDIA API error ({exc.response.status_code}): {exc.response.text[:1000]}")
     except (httpx.HTTPError, KeyError, IndexError, ValueError) as exc:
@@ -449,6 +496,6 @@ WEB RESEARCH RULES:
 
     citations = [{"id": i, "title": item["title"], "path": item["path"], "type": "repository"} for i, item in enumerate(retrieved, 1)]
     citations.extend({"id": i, "title": item["title"], "url": item["url"], "type": "web"} for i, item in enumerate(web_results, 1))
-    return {"answer": answer, "model": selected_model, "language": effective_language,
+    return {"answer": answer, "model": used_model if "used_model" in locals() else selected_model, "language": effective_language,
             "retrieval": "sqlite-fts5+live-web" if detected_khasi else ("sqlite-fts5" if retrieved else "no-matches"),
             "web_search_performed": detected_khasi, "github_mcp_used": github_mcp_used, "citations": citations}
