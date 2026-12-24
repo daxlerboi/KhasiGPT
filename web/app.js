@@ -70,9 +70,16 @@ function typing(){const n=document.createElement("div");n.className="typing";n.i
 async function loadConfig(){
  try{
   const [h,m]=await Promise.all([fetch("/api/health"),fetch("/api/models")]);const health=await h.json(),data=await m.json();
-  model.replaceChildren();data.models.forEach(item=>{const opt=document.createElement("option");opt.value=item.id;opt.textContent=item.label;opt.title=item.id;opt.selected=item.id===data.default;model.appendChild(opt);});
-  if(health.nvidia_configured){$("#status-dot").classList.add("ready");$("#status-title").textContent="API configured";$("#status-detail").textContent=health.github_mcp_configured?"NVIDIA ready · GitHub MCP configured":"NVIDIA ready · GitHub MCP not connected";}
-  else{$("#status-title").textContent="Setup required";$("#status-detail").textContent="Add your NVIDIA API key";}
+  model.replaceChildren();
+  const grouped=new Map();
+  data.models.forEach(item=>{
+   const provider=item.provider||"Other";
+   if(!grouped.has(provider)){const group=document.createElement("optgroup");group.label=provider;grouped.set(provider,group);model.appendChild(group);}
+   const opt=document.createElement("option");opt.value=item.id;opt.textContent=item.label;opt.title=item.id;opt.selected=item.id===data.default;grouped.get(provider).appendChild(opt);
+  });
+  if(!data.models.length){const opt=document.createElement("option");opt.textContent="No models returned";model.appendChild(opt);}
+  if(health.nvidia_configured){$("#status-dot").classList.add("ready");$("#status-title").textContent="API configured";$("#status-detail").textContent=(data.count||data.models.length)+" models · "+(data.source==="account"?"account discovery":"catalogue fallback");}
+  else{$("#status-title").textContent="Setup required";$("#status-detail").textContent=(data.count||data.models.length)+" models listed · add NVIDIA_API_KEY in Vercel";}
  }catch{$("#status-title").textContent="Backend unavailable";$("#status-detail").textContent="Start the FastAPI server";}
 }
 async function sendMessage(value){
