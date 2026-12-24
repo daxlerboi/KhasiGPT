@@ -104,3 +104,31 @@ Keep the current FastAPI + vanilla frontend stack initially. Avoid adding a fram
 ## Phase 0 exit criteria
 
 Phase 0 is complete when the active runtime paths, deployment configuration, API contracts, data lifecycle, secret names, and baseline tests are documented well enough that the next phase can be implemented without guessing.
+
+
+## Environment variable inventory
+
+Names found in `.env.example` and inspected runtime modules (values intentionally excluded):
+
+- NVIDIA/provider: `NVIDIA_API_KEY`, `NVIDIA_BASE_URL`, `DEFAULT_MODEL`, `AVAILABLE_MODELS`, `TEMPERATURE`, `MAX_OUTPUT_TOKENS`.
+- Knowledge/index: `KHASIGPT_DB`, `KNOWLEDGE_DIR`, `KHASI_LANGUAGE_REPO`, `KHASI_LANGUAGE_BRANCH`, `KHASI_LANGUAGE_TOKEN`, `KHASI_LANGUAGE_SYNC_INTERVAL`.
+- Optional GitHub MCP: `GITHUB_MCP_URL`, `GITHUB_MCP_TOKEN`.
+- Runtime detection: `VERCEL`.
+
+This is a name inventory only. It does not assert that every variable is set in every Vercel environment. The production NVIDIA key was independently confirmed as configured; its value remains secret.
+
+## Proposed baseline smoke-test plan
+
+Before Phase 1 changes runtime code, record current outcomes for:
+
+1. `GET /`: frontend returns successfully and static assets load.
+2. `GET /api/health`: expected health fields are present; no secret value is returned.
+3. `GET /api/models`: response is bounded in time, has a valid default, and identifies whether the list came from account discovery, allowlist, or fallback.
+4. `POST /api/chat`: English, Khasi, and bilingual requests return the documented response shape; provider failure produces a useful error.
+5. `GET /api/sources`: returns source metadata without leaking full document content.
+6. History: create, reopen, delete one conversation, clear history, reload page; verify localStorage behaviour.
+7. Mobile: open/close sidebar, select a saved conversation, send a prompt, and verify the composer remains accessible.
+8. Knowledge: cold instance and due-sync path complete within the configured request budget; failed sync leaves a usable previous index.
+9. Gradio: confirm the Space entry point still imports and runs independently from the Vercel frontend.
+
+These are planned checks, not claimed test results. Record actual status, response time, and relevant deployment commit when executed.
