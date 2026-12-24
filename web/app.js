@@ -78,8 +78,16 @@ async function loadConfig(){
    const opt=document.createElement("option");opt.value=item.id;opt.textContent=item.label;opt.title=item.id;opt.selected=item.id===data.default;grouped.get(provider).appendChild(opt);
   });
   if(!data.models.length){const opt=document.createElement("option");opt.textContent="No models returned";model.appendChild(opt);}
-  if(health.nvidia_configured){$("#status-dot").classList.add("ready");$("#status-title").textContent="API configured";$("#status-detail").textContent=(data.count||data.models.length)+" models · "+(data.source==="account"?"account discovery":"catalogue fallback");}
-  else{$("#status-title").textContent="Setup required";$("#status-detail").textContent=(data.count||data.models.length)+" models listed · add NVIDIA_API_KEY in Vercel";}
+  if(health.nvidia_configured){
+   $("#status-dot").classList.add("ready");
+   $("#status-title").textContent="API configured";
+   const sourceLabel=data.source==="account"?"models from your NVIDIA account":data.source==="allowlist"?"models from admin allowlist":"published catalogue fallback";
+   $("#status-detail").textContent=(data.count||data.models.length)+" "+sourceLabel;
+   if(data.discovery_error)$("#status-detail").title=data.discovery_error;
+  } else {
+   $("#status-title").textContent="Setup required";
+   $("#status-detail").textContent=(data.count||data.models.length)+" models listed · NVIDIA_API_KEY missing";
+  }
  }catch{$("#status-title").textContent="Backend unavailable";$("#status-detail").textContent="Start the FastAPI server";}
 }
 async function sendMessage(value){
