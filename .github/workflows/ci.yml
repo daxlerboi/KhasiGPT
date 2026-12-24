@@ -18,6 +18,8 @@ jobs:
         run: pip install -r backend/requirements.txt
       - name: Compile Python modules
         run: python -m compileall -q backend scripts
+      - name: Test backend configuration
+        run: python -m unittest discover -s backend/tests -v
       - name: Build Khasi knowledge index
         run: python scripts/ingest.py
       - name: Verify indexed Khasi knowledge
