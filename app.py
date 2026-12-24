@@ -101,6 +101,7 @@ with gr.Blocks(title="KhasiGPT") as demo:
             container=False,
             lines=2,
             max_lines=6,
+            submit_btn=True,
         ),
         examples=[
             ["What does the current research say about the Khasi language?"],
