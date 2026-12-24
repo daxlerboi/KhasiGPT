@@ -1,34 +1,27 @@
 from __future__ import annotations
 
-import os
 import re
 import sqlite3
 from pathlib import Path
 from typing import Literal
 
 import httpx
-from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-APP_DIR = Path(__file__).resolve().parent
-# Locally, use the repository root. On Vercel's Python function bundle,
-# the backend root is /var/task and the web assets ship beside this module.
-REPO_ROOT = APP_DIR.parents[1]
-ROOT = REPO_ROOT if (REPO_ROOT / "web").is_dir() else APP_DIR.parent
-load_dotenv(ROOT / ".env")
-WEB_DIR = ROOT / "web"
-if not WEB_DIR.is_dir():
-    WEB_DIR = APP_DIR / "web"
-DEFAULT_DB_PATH = "/tmp/khasi_gpt.db" if os.getenv("VERCEL") == "1" else "data/khasi_gpt.db"
-DB_PATH = Path(os.getenv("KHASIGPT_DB", DEFAULT_DB_PATH))
-if not DB_PATH.is_absolute():
-    DB_PATH = ROOT / DB_PATH
+from .config import (
+    DB_PATH,
+    DEFAULT_MODEL,
+    NVIDIA_BASE_URL,
+    WEB_DIR,
+    get_available_models,
+    get_max_output_tokens,
+    get_nvidia_api_key,
+    get_temperature,
+)
 
-NVIDIA_BASE_URL = os.getenv("NVIDIA_BASE_URL", "https://integrate.api.nvidia.com/v1").rstrip("/")
-DEFAULT_MODEL = os.getenv("DEFAULT_MODEL", "nvidia/nemotron-3.5-lightning-30b-a3b")
 
 # NVIDIA's hosted API catalogue includes models from multiple model providers.
 # Keep a curated fallback so the selector remains useful if /v1/models is unavailable.
@@ -109,7 +102,7 @@ async def available_models(force_refresh: bool = False) -> list[dict]:
     if _MODEL_CACHE is not None and not force_refresh and time.time() - _MODEL_CACHE_AT < 300:
         return _MODEL_CACHE
 
-    api_key = os.getenv("NVIDIA_API_KEY", "").strip()
+    api_key = get_nvidia_api_key()
     models: list[dict] = []
     _MODEL_DISCOVERY_ERROR = None
     _MODEL_CACHE_SOURCE = "catalogue"
@@ -151,7 +144,7 @@ async def available_models(force_refresh: bool = False) -> list[dict]:
         models = _fallback_models()
 
     # Optional administrator allowlist. Empty means use every discovered/catalogue model.
-    configured = [x.strip() for x in os.getenv("AVAILABLE_MODELS", "").split(",") if x.strip()]
+    configured = get_available_models()
     if configured:
         known = {item["id"]: item for item in models}
         models = [
@@ -308,7 +301,7 @@ async def home():
 async def health():
     from .repo_sync import status as language_repo_status
     from .github_mcp import github_mcp_configured
-    return {"status": "ok", "nvidia_configured": bool(os.getenv("NVIDIA_API_KEY")),
+    return {"status": "ok", "nvidia_configured": bool(get_nvidia_api_key()),
             "github_mcp_configured": github_mcp_configured(),
             "default_model": DEFAULT_MODEL, "indexed_database_exists": DB_PATH.exists(),
             "language_repository": language_repo_status()}
@@ -348,7 +341,7 @@ async def sources():
 
 @app.post("/api/chat")
 async def chat(payload: ChatRequest):
-    api_key = os.getenv("NVIDIA_API_KEY", "").strip()
+    api_key = get_nvidia_api_key()
     if not api_key:
         raise HTTPException(status_code=503, detail="NVIDIA_API_KEY is not configured in the deployment environment.")
     # Browsers can retain an old model selection after a deployment changes
@@ -436,8 +429,8 @@ WEB RESEARCH RULES:
     messages = [{"role": "system", "content": system_prompt}]
     messages.extend({"role": item.role, "content": item.content} for item in payload.history[-12:])
     messages.append({"role": "user", "content": payload.message})
-    temperature = float(os.getenv("TEMPERATURE", "0.3"))
-    max_tokens = int(os.getenv("MAX_OUTPUT_TOKENS", "1800"))
+    temperature = get_temperature()
+    max_tokens = get_max_output_tokens()
     github_mcp_used = False
     github_intent = bool(re.search(
         r"\b(github|repository|repo|commit|pull request|pr|issue|workflow|actions|branch|codebase|source file)\b",
