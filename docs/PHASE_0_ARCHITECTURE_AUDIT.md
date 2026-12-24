@@ -1,38 +1,69 @@
 # KhasiGPT 2.0 — Phase 0 Architecture Audit
 
-**Status:** Initial repository audit  
-**Base branch:** `main`  
+**Status:** Repository and deployment baseline  
+**Base branch:** `main` at `a67e9ef7cb574f3b4f0c6282796e218f003c2563`  
 **Working branch:** `refactor/khasi-gpt-2`  
-**Production:** `https://khasi-gpt.vercel.app`
+**Production project:** `khasi-gpt`  
+**Production domain:** `https://khasi-gpt.vercel.app`
 
 ## Goals
 
 Establish a safe, evidence-based baseline before refactoring. Preserve the existing production deployment, NVIDIA secret configuration, knowledge repositories, and working chat behaviour.
 
+## Confirmed deployment baseline
+
+- Vercel project `khasi-gpt` is linked to `daxlerboi/KhasiGPT`.
+- The latest inspected production deployment was READY, sourced from `main` at `a67e9ef`, and carried the `khasi-gpt.vercel.app` alias.
+- The project framework is FastAPI and the production function region is `iad1`.
+- The repository root contains the active-looking `vercel.json`, which includes `scripts/**` and `knowledge_base/**` for `backend/app/main.py`.
+- A second `backend/vercel.json` exists, but its role in the current production project has not been established.
+- The Vercel project API response did not expose the configured root directory/build settings. Do not assume a root-directory value until verified in the Vercel project settings or deployment build details.
+- The NVIDIA key is configured in the Vercel Production environment. Secret values must remain masked and must never be copied into repository documentation.
+
 ## Confirmed repository observations
 
-The repository currently contains:
+- FastAPI application: `backend/app/main.py`.
+- Main browser frontend: root `web/`. At runtime, `main.py` prefers `REPO_ROOT/web` when that directory exists and falls back to `backend/app/web`.
+- A second frontend copy exists at `backend/app/web/`; it is not the preferred frontend when root `web/` is present.
+- Gradio Space entry point: root `app.py`; it imports chat logic from `backend.app.main`.
+- Repository sync: `backend/app/repo_sync.py`.
+- Knowledge ingestion/indexing: `backend/app/ingest.py` and `scripts/ingest.py`.
+- Web research: `backend/app/web_research.py`.
+- GitHub MCP integration: `backend/app/github_mcp.py`.
+- Root `knowledge_base/` and `backend/knowledge_base/` contain matching duplicated language-reference subtrees in the inspected Git tree. `backend/app/knowledge_base/` is another, smaller knowledge directory.
+- Ingestion currently checks knowledge directories in this order: `backend/app/knowledge_base/`, root `knowledge_base/`, then `backend/knowledge_base/`. This makes the first directory authoritative when present, regardless of which duplicate has the freshest content.
+- SQLite FTS5 is the current retrieval engine; there is no semantic/vector retrieval implementation in the inspected ingestion path.
+- NVIDIA discovery, model selection, chat completion, and retry logic are coupled to `main.py`.
+- Browser conversation history is stored in `localStorage`; there is no history API or server-side conversation persistence in the inspected FastAPI routes.
 
-- A FastAPI application in `backend/app/main.py`.
-- A vanilla HTML/CSS/JavaScript frontend under `web/`, with another frontend copy under `backend/app/web/`.
-- A Gradio entry point at repository root in `app.py` that imports the FastAPI chat implementation.
-- Repository synchronization code in `backend/app/repo_sync.py`.
-- Web research code in `backend/app/web_research.py`.
-- Separate root and backend Vercel configuration files.
-- SQLite FTS5 retrieval and a local SQLite knowledge index.
-- NVIDIA model discovery, selection, chat completion, and retry handling currently coupled into the main application module.
-- Browser-local conversation history in the frontend.
+## Runtime and data-flow risks
 
-## Risks to resolve before changing implementation
+1. **Request-time source sync:** `search_knowledge()` calls `ensure_knowledge_index()`, which invokes the repository sync due-check on every chat request. When the five-minute interval is due (or a serverless instance is cold), that path can perform GitHub API calls, download repository blobs, and rebuild the SQLite index during a user request.
+2. **Serverless filesystem:** On Vercel, the SQLite database and mirrored repository files are placed under `/tmp`. Treat them as instance-local ephemeral cache, not durable storage or a globally shared index.
+3. **Index replacement:** Ingestion currently drops and recreates the FTS/document tables in the target database. Review atomicity and last-known-good recovery before changing this pipeline.
+4. **Duplicate knowledge sources:** Multiple knowledge directories exist and ingestion precedence can silently select a stale or incomplete copy. Establish one canonical source and an explicit migration plan before deleting files.
+5. **Model compatibility:** A model returned by a provider catalogue is not automatically compatible with the chat-completions endpoint or request parameters. Expose only models that pass endpoint compatibility checks.
+6. **History durability:** localStorage history is browser-specific and has no cross-device sync. Define privacy, persistence, export, and deletion requirements before adding remote storage.
+7. **Frontend rendering:** Current message rendering assigns answer text through `textContent`, so Markdown is not rendered. Citation data is accepted by `addMessage()` but is not currently rendered as source links.
+8. **Gradio model list:** The Gradio UI imports `AVAILABLE_MODELS` at startup, so it does not automatically share the browser application's live model-discovery behaviour.
+9. **Deployment configuration:** Root and backend Vercel configs differ. Establish which configuration is active and eliminate ambiguity only after confirming deployment behaviour.
 
-1. **Multiple frontend copies:** Determine which directory is served by the deployed FastAPI app and whether the other copy is still used by Gradio or another deployment. Do not delete either copy until all references and deployment paths are verified.
-2. **Multiple Vercel configurations:** Confirm the active Vercel project root, build configuration, function entrypoint, and included files. Root and backend configuration must not silently diverge.
-3. **Serverless storage:** Verify where the SQLite database is created and how it behaves across Vercel instances. Ephemeral filesystem storage must not be treated as durable conversation or knowledge storage.
-4. **Request-time ingestion:** Repository sync and index building must be separated from latency-sensitive chat requests. Preserve the last known good index when an ingestion attempt fails.
-5. **Model compatibility:** A model returned by a provider catalogue is not automatically compatible with the chat-completions endpoint or this application's parameters. Expose only models that pass provider/endpoint compatibility checks.
-6. **History durability:** Current localStorage history is browser-specific. Define the intended privacy, persistence, export, and deletion behaviour before introducing remote storage.
-7. **Evidence quality:** Keep bibliographic/source-register metadata distinct from actual language examples and substantive research documents.
-8. **Testing baseline:** Add tests around current API contracts and retrieval behaviour before restructuring modules.
+## Existing automated checks
+
+The repository has `.github/workflows/ci.yml`, which currently runs on pushes to `main` and pull requests targeting `main`. It installs backend requirements, compiles Python modules, builds the local knowledge index, imports the FastAPI app, and checks SQLite FTS5 availability.
+
+No dedicated application test suite or frontend automated tests were found in the inspected repository tree. The current CI does not test chat/model API contracts, citation rendering, conversation history, responsive navigation, or provider compatibility.
+
+## Current API contract inventory
+
+- `GET /`: serves the browser application.
+- `GET /api/health`: returns service status, NVIDIA configuration presence, default model, database existence, and repository sync status.
+- `GET /api/models`: returns the default model, model list, source, discovery error, and count.
+- `GET /api/sources`: returns indexed document metadata.
+- `POST /api/chat`: accepts message, optional role/content history, model ID, and response language; returns answer, actual model, effective language, retrieval mode, web-search flag, GitHub MCP flag, and citations.
+- There is currently no server-side conversation-history endpoint.
+
+See `docs/PHASE_0_API_BASELINE.md` for the detailed request/response baseline.
 
 ## Initial architectural direction
 
@@ -51,12 +82,14 @@ Keep the current FastAPI + vanilla frontend stack initially. Avoid adding a fram
 
 - [x] Create isolated refactor branch from current main.
 - [x] Record initial architecture observations.
-- [ ] Confirm the active Vercel project root and deployment configuration.
-- [ ] Map all frontend, backend, Gradio, and knowledge-file references.
-- [ ] Inspect current API request/response contracts.
-- [ ] Identify existing tests and establish a baseline.
-- [ ] Record environment variable names without exposing secret values.
-- [ ] Define smoke tests for chat, models, history, retrieval, and mobile frontend.
+- [x] Identify linked Vercel project, production domain, latest production commit, framework, and root Vercel config.
+- [x] Map the frontend selection logic, Gradio entry point, backend entry point, and knowledge directory precedence.
+- [x] Inspect current API request/response contracts.
+- [x] Identify existing CI checks and confirm there is no dedicated application test suite in the inspected tree.
+- [x] Record relevant environment variable names without exposing secret values.
+- [ ] Confirm Vercel root-directory/build settings and the role of the second Vercel config.
+- [ ] Add focused baseline tests for chat/model API contracts and retrieval.
+- [ ] Define production smoke tests for chat, models, history, retrieval, and mobile frontend.
 - [ ] Approve the migration sequence before changing runtime code.
 
 ## Change policy
@@ -68,6 +101,6 @@ Keep the current FastAPI + vanilla frontend stack initially. Avoid adding a fram
 - Make small commits with tests and inspectable diffs.
 - Deploy preview first; promote only after smoke tests pass.
 
-## Initial acceptance criteria
+## Phase 0 exit criteria
 
 Phase 0 is complete when the active runtime paths, deployment configuration, API contracts, data lifecycle, secret names, and baseline tests are documented well enough that the next phase can be implemented without guessing.
